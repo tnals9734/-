@@ -12,6 +12,22 @@ st.set_page_config(page_title="탄소중립도시", page_icon="🌱", layout="wi
 BASE_DIR = Path(__file__).parent          # 깃허브 저장소 최상위 폴더
 PAGE_HEIGHT = 2600                        # 화면 높이(px). 아래가 잘리면 숫자를 키우세요.
 
+# ─────────────────────────────────────────────
+# 테마 (색상) 고르기: 아래 THEME 에 "sky", "green", "navy" 중 하나를 넣으세요
+# ─────────────────────────────────────────────
+THEME = "sky"
+
+THEMES = {
+    # 주색, 사이드바색, 중간색, 중간색2, 밝은색, 선택강조색, 연한배경1, 연한배경2, 페이지배경, (예비), 타임라인 날짜, 보조강조(초록)
+    "sky":   ["#0369A1", "#0F1B2D", "#0284C7", "#0EA5E9", "#38BDF8", "#F59E0B", "#F0F9FF", "#E0F2FE", "#F2F4F7", "#BAE6FD", "#FDE68A", "#12B76A"],
+    "green": ["#15803D", "#0F1F17", "#16A34A", "#22C55E", "#4ADE80", "#F59E0B", "#F0FDF4", "#DCFCE7", "#F3F5F2", "#BBF7D0", "#FDE68A", "#0EA5E9"],
+    "navy":  ["#3B4F7A", "#111827", "#4B6396", "#6B84B8", "#93AEDB", "#E0A030", "#F1F4F9", "#E1E7F1", "#F4F5F7", "#C8D6EC", "#F3D27A", "#10B981"],
+}
+_t = THEMES.get(THEME, THEMES["sky"])
+THEME_CSS = ";".join(
+    f"--{k}:{v}" for k, v in zip(["p", "pd", "pm", "pm2", "pl", "acc", "t1", "t2", "bg", "eb", "hl", "acc2"], _t)
+)
+
 # 스트림릿 기본 여백·메뉴 숨기기 → 화면 꽉 채우기
 st.markdown(
     """
@@ -45,136 +61,137 @@ PAGE = r"""
 <meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <style>
+:root{__THEME__}
 *{box-sizing:border-box}
-body{margin:0;font-family:'Noto Sans KR',sans-serif;color:#13263A;background:#F4F7FA}
-a{color:#00539A;text-decoration:none}a:hover{color:#0B7BC9}
+body{margin:0;font-family:'Noto Sans KR',sans-serif;color:#13263A;background:var(--bg)}
+a{color:var(--p);text-decoration:none}a:hover{color:var(--pm)}
 button{font-family:inherit}
 
 /* 헤더 */
 header{position:relative;z-index:30;background:#fff;border-bottom:1px solid #D5DEE8}
 .top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;padding:14px 48px}
 .brand{display:flex;align-items:center;gap:16px;cursor:pointer}
-.mark{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#00539A,#20B9F0);display:flex;align-items:center;justify-content:center}
-.brand .name{font-size:24px;font-weight:900;color:#00539A;letter-spacing:-.5px}
+.mark{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--p),var(--pl));display:flex;align-items:center;justify-content:center}
+.brand .name{font-size:24px;font-weight:900;color:var(--p);letter-spacing:-.5px}
 .brand .sub{font-size:13px;color:#4A6076;margin-top:2px}
 .search{display:flex;gap:8px;flex:0 1 400px;min-width:240px}
 .search .box{position:relative;flex:1;display:flex}
 .search input{flex:1;width:100%;height:44px;padding:0 52px 0 18px;border:1px solid #9FB4C9;border-radius:22px;font-size:15px;font-family:inherit;color:#13263A}
 .search .go{position:absolute;right:6px;top:5px;width:34px;height:34px;border:0;border-radius:50%;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center}
-.pill{height:44px;padding:0 18px;border:1px solid #9FB4C9;border-radius:22px;background:#fff;color:#00539A;font-size:14px;cursor:pointer}
-.bar{height:4px;background:linear-gradient(90deg,#00539A 0%,#1B8FD6 60%,#20B9F0 100%)}
+.pill{height:44px;padding:0 18px;border:1px solid #9FB4C9;border-radius:22px;background:#fff;color:var(--p);font-size:14px;cursor:pointer}
+.bar{height:4px;background:linear-gradient(90deg,var(--p) 0%,var(--pm2) 60%,var(--pl) 100%)}
 
 /* 메뉴 */
 nav{position:relative;background:#fff;border-top:1px solid #E3EAF1}
 .navgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:1280px;margin:0 auto}
 .nt{height:62px;padding:0 8px;background:none;border:0;border-bottom:3px solid transparent;font-size:17px;font-weight:700;color:#13263A;cursor:pointer}
-.nt.on{border-bottom-color:#00539A;color:#00539A;font-weight:900}
+.nt.on{border-bottom-color:var(--p);color:var(--p);font-weight:900}
 .mega{display:none;position:absolute;left:0;right:0;top:100%;z-index:60;background:#fff;box-shadow:0 14px 26px rgba(19,38,58,.16);border-top:1px solid #E3EAF1;border-bottom:1px solid #D5DEE8}
 nav.open .mega{display:block}
 .col{border-left:1px solid #E3EAF1;padding:18px 10px 22px;display:flex;flex-direction:column;gap:2px;min-height:130px}
 .mi{background:none;border:0;padding:9px 6px;font-size:15px;line-height:1.5;color:#13263A;cursor:pointer;word-break:keep-all}
-.mi:hover{color:#00539A;font-weight:700}
+.mi:hover{color:var(--p);font-weight:700}
 
 /* 메인 배너 */
-.hero{position:relative;overflow:hidden;background:linear-gradient(115deg,#062C52 0%,#00539A 62%,#0B7BC9 100%);color:#fff;padding:84px 48px}
-.hero .c1{position:absolute;right:-120px;top:-160px;width:560px;height:560px;border-radius:50%;background:rgba(32,185,240,.14)}
+.hero{position:relative;overflow:hidden;background:linear-gradient(115deg,var(--pd) 0%,var(--p) 62%,var(--pm) 100%);color:#fff;padding:84px 48px}
+.hero .c1{position:absolute;right:-120px;top:-160px;width:560px;height:560px;border-radius:50%;background:var(--pl);opacity:.14}
 .hero .c2{position:absolute;right:160px;bottom:-220px;width:400px;height:400px;border-radius:50%;background:rgba(255,255,255,.05)}
 .hero .in{position:relative;max-width:900px}
-.eyebrow{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:700;letter-spacing:2px;color:#9ED8F5}
-.eyebrow span{width:36px;height:3px;background:#F08A00;display:block}
+.eyebrow{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:700;letter-spacing:2px;color:var(--eb)}
+.eyebrow span{width:36px;height:3px;background:var(--acc);display:block}
 .hero h1{margin:18px 0;font-size:50px;line-height:1.25;font-weight:900;letter-spacing:-1px}
-.hero p{margin:0;font-size:18px;line-height:1.8;color:#DCEBF7}
+.hero p{margin:0;font-size:18px;line-height:1.8;color:var(--t2)}
 
 /* 본문 */
 main{padding:36px 48px 64px;max-width:1440px;margin:0 auto}
 .crumb{font-size:14px;color:#4A6076;margin-bottom:6px}
 .ptitle{font-size:30px;font-weight:900;margin:0 0 20px}
 .subs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
-.sb{padding:10px 20px;border-radius:6px;font-size:15px;font-weight:500;cursor:pointer;background:#fff;color:#00539A;border:1px solid #B5C8DC}
-.sb.on{font-weight:700;background:#DCEBF7;border:2px solid #00539A}
-.panel{background:#fff;border-top:2px solid #00539A;margin-bottom:24px}
+.sb{padding:10px 20px;border-radius:6px;font-size:15px;font-weight:500;cursor:pointer;background:#fff;color:var(--p);border:1px solid #B5C8DC}
+.sb.on{font-weight:700;background:var(--t2);border:2px solid var(--p)}
+.panel{background:#fff;border-top:2px solid var(--p);margin-bottom:24px}
 .row{display:flex;gap:32px;flex-wrap:wrap;padding:24px 28px;border-bottom:1px solid #DCE4EC}
-.row .tag{flex:0 0 180px;font-size:15px;font-weight:700;color:#00539A;line-height:1.6}
+.row .tag{flex:0 0 180px;font-size:15px;font-weight:700;color:var(--p);line-height:1.6}
 .row .body{flex:1 1 420px;min-width:0}
 .row h3{margin:0 0 8px;font-size:19px;font-weight:700;line-height:1.5}
 .row p{margin:0;font-size:16px;line-height:1.85;color:#31475C;white-space:pre-line}
-.lbl{font-size:15px;font-weight:700;color:#00539A;margin:12px 0 4px}
-.gomenu{margin-top:12px;height:36px;padding:0 16px;border:1px solid #00539A;border-radius:18px;background:#fff;color:#00539A;font-size:14px;cursor:pointer}
+.lbl{font-size:15px;font-weight:700;color:var(--p);margin:12px 0 4px}
+.gomenu{margin-top:12px;height:36px;padding:0 16px;border:1px solid var(--p);border-radius:18px;background:#fff;color:var(--p);font-size:14px;cursor:pointer}
 
 /* 홈 바로가기 카드 */
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:28px}
-.card{display:flex;flex-direction:column;justify-content:flex-start;background:#fff;border:1px solid #DCE4EC;border-top:3px solid #00539A;border-radius:6px;padding:24px;cursor:pointer;text-align:left}
+.card{display:flex;flex-direction:column;justify-content:flex-start;background:#fff;border:1px solid #DCE4EC;border-top:3px solid var(--p);border-radius:6px;padding:24px;cursor:pointer;text-align:left}
 .card:hover{box-shadow:0 8px 20px rgba(19,38,58,.10)}
-.card .k{font-size:13px;font-weight:700;color:#F08A00;letter-spacing:1px}
+.card .k{font-size:13px;font-weight:700;color:var(--acc);letter-spacing:1px}
 .card h3{margin:8px 0;font-size:20px;font-weight:900;color:#13263A}
 .card p{margin:0;font-size:14px;line-height:1.7;color:#4A6076}
 .sec{font-size:22px;font-weight:900;margin:8px 0 14px}
 
 /* 추진경위 타임라인 */
-.tl{background:#fff;border-top:2px solid #00539A;padding:36px 24px 16px}
+.tl{background:#fff;border-top:2px solid var(--p);padding:36px 24px 16px}
 .tlhead{display:flex;justify-content:center;margin-bottom:36px}
-.tlhead div{background:#00539A;color:#fff;font-size:19px;font-weight:900;padding:10px 44px;border-radius:6px}
+.tlhead div{background:var(--p);color:#fff;font-size:19px;font-weight:900;padding:10px 44px;border-radius:6px}
 .tr{display:flex}
 .tr.rev{flex-direction:row-reverse}
 .tc{flex:1;min-width:0;padding:0 8px 36px;display:flex;flex-direction:column;align-items:flex-end}
 .tr.rev .tc{align-items:flex-start}
-.ban{min-height:40px;display:flex;align-items:center;max-width:100%;background:#00539A;color:#fff;font-size:17px;line-height:1.4;padding:6px 34px 6px 22px;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%)}
+.ban{min-height:40px;display:flex;align-items:center;max-width:100%;background:var(--p);color:#fff;font-size:17px;line-height:1.4;padding:6px 34px 6px 22px;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%)}
 .tr.rev .ban{padding:6px 22px 6px 34px;clip-path:polygon(16px 0,100% 0,100% 100%,16px 100%,0 50%)}
-.ban b{color:#FFD84D;margin-right:10px}
+.ban b{color:var(--hl);margin-right:10px}
 .tbox{margin-top:10px;width:100%;max-width:560px;border:1px solid #B5C8DC;border-radius:8px;padding:14px 18px;font-size:15px;line-height:1.8;color:#31475C;white-space:pre-line;background:#fff}
 .tm{flex:0 0 72px;position:relative;display:flex;justify-content:center}
-.line{position:absolute;left:50%;margin-left:-2px;width:4px;background:#00539A;top:0;bottom:0}
+.line{position:absolute;left:50%;margin-left:-2px;width:4px;background:var(--p);top:0;bottom:0}
 .tr:first-child .line{top:20px}.tr:last-child .line{bottom:calc(100% - 20px)}
-.dot{position:relative;z-index:1;width:40px;height:40px;border-radius:50%;background:#00539A;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;box-shadow:0 0 0 4px #fff}
+.dot{position:relative;z-index:1;width:40px;height:40px;border-radius:50%;background:var(--p);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;box-shadow:0 0 0 4px #fff}
 
 /* 선도도시 */
 .cities{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 18px}
-.cb{height:44px;padding:0 20px;border-radius:22px;font-size:15px;font-weight:700;cursor:pointer;background:#fff;color:#00539A;border:1px solid #00539A}
-.cb.on{background:#F08A00;border-color:#F08A00;color:#fff}
-.city{background:#fff;border-top:2px solid #00539A;padding:28px 32px;display:flex;gap:32px;flex-wrap:wrap}
+.cb{height:44px;padding:0 20px;border-radius:22px;font-size:15px;font-weight:700;cursor:pointer;background:#fff;color:var(--p);border:1px solid var(--p)}
+.cb.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.city{background:#fff;border-top:2px solid var(--p);padding:28px 32px;display:flex;gap:32px;flex-wrap:wrap}
 .city .info{flex:1 1 420px;min-width:0}
 .city .pic{flex:1 1 420px;min-width:0}
 .city .pic img{width:100%;height:auto;border:1px solid #DCE4EC;border-radius:6px;display:block}
 .city h3{margin:0 0 14px;font-size:26px;font-weight:900}
 .vision{font-size:19px;font-weight:700;line-height:1.6;margin-bottom:18px}
 table.it{width:100%;border-collapse:collapse;font-size:15px;margin-bottom:18px}
-table.it th{width:110px;text-align:left;background:#EEF5FB;color:#00539A;padding:10px 14px;border-bottom:1px solid #DCE4EC;vertical-align:top}
+table.it th{width:110px;text-align:left;background:var(--t1);color:var(--p);padding:10px 14px;border-bottom:1px solid #DCE4EC;vertical-align:top}
 table.it td{padding:10px 14px;border-bottom:1px solid #DCE4EC;line-height:1.7;color:#31475C}
-.dl{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 20px;border-radius:22px;background:#00539A;color:#fff !important;font-size:15px;font-weight:700}
-.dl:hover{background:#0B7BC9}
+.dl{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 20px;border-radius:22px;background:var(--p);color:#fff !important;font-size:15px;font-weight:700}
+.dl:hover{background:var(--pm)}
 .mapbox{flex:0 1 440px;min-width:280px}
 .kmap{width:100%;height:auto;display:block}
 .mapbox.wide{flex:1 1 480px}
 .gmap{width:100%;height:600px;border:1px solid #DCE4EC;border-radius:6px;background:#E8EEF4}
-.kmap .land{fill:#DCEBF7;stroke:#7FA6CC;stroke-width:1.5;stroke-linejoin:round}
+.kmap .land{fill:var(--t2);stroke:var(--pm);stroke-opacity:.55;stroke-width:1.5;stroke-linejoin:round}
 .pin{cursor:pointer;outline:none}
-.pin .dotc{fill:rgba(0,83,154,.75);stroke:#fff;stroke-width:3}
-.pin .lab{fill:#fff;stroke:#00539A;stroke-width:1.2}
-.pin text{font-size:14px;font-weight:700;fill:#00539A;font-family:'Noto Sans KR',sans-serif}
-.pin:hover .lab,.pin:focus .lab{fill:#EEF5FB}
-.pin.on .dotc{fill:#F08A00}
-.pin.on .lab{fill:#F08A00;stroke:#F08A00}
+.pin .dotc{fill:var(--p);fill-opacity:.8;stroke:#fff;stroke-width:3}
+.pin .lab{fill:#fff;stroke:var(--p);stroke-width:1.2}
+.pin text{font-size:14px;font-weight:700;fill:var(--p);font-family:'Noto Sans KR',sans-serif}
+.pin:hover .lab,.pin:focus .lab{fill:var(--t1)}
+.pin.on .dotc{fill:var(--acc);fill-opacity:1}
+.pin.on .lab{fill:var(--acc);stroke:var(--acc)}
 .pin.on text{fill:#fff}
 .cimg{width:100%;height:auto;border:1px solid #DCE4EC;border-radius:6px;display:block;margin-top:4px}
 .mins{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
-.min{display:flex;flex-direction:column;gap:10px;background:#fff;border:1px solid #DCE4EC;border-top:3px solid #00539A;border-radius:6px;padding:28px;color:#13263A !important;transition:box-shadow .15s,transform .15s}
+.min{display:flex;flex-direction:column;gap:10px;background:#fff;border:1px solid #DCE4EC;border-top:3px solid var(--p);border-radius:6px;padding:28px;color:#13263A !important;transition:box-shadow .15s,transform .15s}
 .min:hover{box-shadow:0 10px 24px rgba(19,38,58,.12);transform:translateY(-2px)}
 .mtop{display:flex;align-items:center;justify-content:space-between}
 .mname{font-size:22px;font-weight:900;color:#13263A}
-.marr{width:36px;height:36px;border-radius:50%;background:#EEF5FB;color:#00539A;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700}
-.min:hover .marr{background:#00539A;color:#fff}
+.marr{width:36px;height:36px;border-radius:50%;background:var(--t1);color:var(--p);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700}
+.min:hover .marr{background:var(--p);color:#fff}
 .min p{margin:0;font-size:15px;line-height:1.7;color:#4A6076}
-.murl{font-size:14px;font-weight:700;color:#00539A}
+.murl{font-size:14px;font-weight:700;color:var(--p)}
 .empty{padding:28px;border:1px dashed #9FB4C9;border-radius:8px;font-size:16px;color:#4A6076;background:#fff}
 
 /* 자료실 */
 .frow{display:flex;align-items:center;gap:16px;padding:16px 28px;border-bottom:1px solid #DCE4EC}
-.ft{flex:0 0 70px;text-align:center;font-size:12px;font-weight:700;padding:4px 0;border-radius:4px;background:#EEF5FB;color:#00539A}
+.ft{flex:0 0 70px;text-align:center;font-size:12px;font-weight:700;padding:4px 0;border-radius:4px;background:var(--t1);color:var(--p)}
 .fn{flex:1;font-size:16px;min-width:0;word-break:break-all}
-.fd{height:36px;padding:0 16px;border:1px solid #00539A;border-radius:18px;color:#00539A;font-size:14px;display:inline-flex;align-items:center}
+.fd{height:36px;padding:0 16px;border:1px solid var(--p);border-radius:18px;color:var(--p);font-size:14px;display:inline-flex;align-items:center}
 
 /* 계산기 */
-.calc{background:#fff;border-top:2px solid #00539A;padding:28px 40px 32px;margin-bottom:24px}
+.calc{background:#fff;border-top:2px solid var(--p);padding:28px 40px 32px;margin-bottom:24px}
 .calc label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:#31475C}
 .calc input{width:180px;height:44px;padding:0 14px;border:1px solid #9FB4C9;border-radius:6px;font-size:16px;font-family:inherit}
 .cr{display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin-top:14px}
@@ -183,19 +200,19 @@ table.it td{padding:10px 14px;border-bottom:1px solid #DCE4EC;line-height:1.7;co
 .cr .track{flex:1 1 280px;min-width:200px;height:22px;background:#E8EEF4;border-radius:4px;overflow:hidden}
 .cr .fill{height:100%;border-radius:4px}
 .cr .v{flex:0 0 250px;font-size:15px}
-.msg{margin-top:22px;padding:16px 20px;background:#EEF5FB;border-left:4px solid #F08A00;font-size:16px;line-height:1.8}
+.msg{margin-top:22px;padding:16px 20px;background:var(--t1);border-left:4px solid var(--acc);font-size:16px;line-height:1.8}
 .note{margin-top:14px;font-size:13px;line-height:1.7;color:#4A6076}
 
 /* 왼쪽 세부메뉴 */
 .layout{display:flex;gap:40px;align-items:flex-start}
 .side{flex:0 0 240px;position:sticky;top:16px;background:#fff;border:1px solid #D5DEE8;border-radius:8px;overflow:hidden}
-.side-head{background:linear-gradient(115deg,#062C52 0%,#00539A 70%,#0B7BC9 100%);color:#fff;font-size:21px;font-weight:900;padding:30px 24px;letter-spacing:-.5px}
+.side-head{background:linear-gradient(115deg,var(--pd) 0%,var(--p) 70%,var(--pm) 100%);color:#fff;font-size:21px;font-weight:900;padding:30px 24px;letter-spacing:-.5px}
 .side ul{list-style:none;margin:0;padding:8px 0}
 .side li button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px;padding:10px 24px;background:none;border:0;border-left:4px solid transparent;font-size:16px;font-weight:500;color:#13263A;text-align:left;cursor:pointer;word-break:keep-all}
-.side li button:hover{background:#F4F7FA;color:#00539A}
-.side li button.on{background:#EEF5FB;border-left-color:#00539A;color:#00539A;font-weight:900}
+.side li button:hover{background:var(--bg);color:var(--p)}
+.side li button.on{background:var(--t1);border-left-color:var(--p);color:var(--p);font-weight:900}
 .side .arr{color:#9FB4C9;font-size:18px}
-.side li button.on .arr{color:#00539A}
+.side li button.on .arr{color:var(--p)}
 .content{flex:1;min-width:0}
 .content .ptitle{padding-bottom:16px;border-bottom:1px solid #D5DEE8}
 
@@ -208,32 +225,83 @@ footer{margin:0 48px;padding:24px 0 40px;border-top:1px solid #D5DEE8;font-size:
   .layout{flex-direction:column;gap:20px}.side{position:static;width:100%;flex:none}
   .tr,.tr.rev{flex-direction:row}.tc,.tr.rev .tc{align-items:flex-start}.tr>div:last-child{display:none}
 }
+/* ───── 대시보드 레이아웃 ───── */
+body{background:var(--bg);color:#101828}
+.app{display:flex;min-height:100vh}
+.sb{width:270px;flex:none;background:var(--pd);color:#C7D0DD;padding:26px 18px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.sb-logo{display:flex;align-items:center;gap:12px;background:none;border:0;color:#fff;cursor:pointer;text-align:left;padding:0 6px;margin-bottom:30px}
+.sb-logo i{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,var(--acc2),var(--pl));flex:none}
+.sb-logo span{font-size:20px;font-weight:900;line-height:1.2}
+.sb-logo small{display:block;font-size:11px;font-weight:400;color:#8A97AB;margin-top:3px}
+.sb-grp{font-size:12px;letter-spacing:1.5px;color:#6B7A90;margin:0 12px 10px}
+.sb-it{width:100%;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border:0;border-radius:10px;background:none;color:#C7D0DD;font-size:15px;cursor:pointer;margin-bottom:2px;text-align:left}
+.sb-it:hover{background:rgba(255,255,255,.06);color:#fff}
+.sb-it.on{background:rgba(255,255,255,.10);color:#fff;font-weight:700}
+.sb-it .car{font-size:11px;color:#6B7A90}
+.sb-subs{margin:2px 0 8px;padding-left:12px;border-left:1px solid rgba(255,255,255,.12);margin-left:20px}
+.sb-sub{display:block;width:100%;text-align:left;padding:9px 12px;border:0;background:none;color:#8A97AB;font-size:14px;cursor:pointer;border-radius:8px}
+.sb-sub:hover{color:#fff}
+.sb-sub.on{color:#fff;font-weight:700;background:rgba(255,255,255,.06)}
+.sb-sub.on:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc2);margin-right:8px;vertical-align:middle}
+.mainwrap{flex:1;min-width:0;padding:30px 40px 0}
+.topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap;margin-bottom:26px}
+.topbar .crumb{font-size:13px;color:#667085;margin-bottom:4px;min-height:18px}
+.topbar .ptitle{margin:0;font-size:28px;font-weight:900;border:0;padding:0}
+.psub{margin-top:4px;color:#667085;font-size:15px}
+.topbar .search{flex:0 1 380px;min-width:240px}
+.topbar .search input{border-radius:12px;border:1px solid #D0D5DD;background:#fff;padding:0 44px 0 16px}
+.topbar .search .go{position:absolute;right:14px;top:13px}
+main{padding:0 0 40px;max-width:none}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-bottom:22px}
+.kpi{background:#fff;border:1px solid #EAECF0;border-radius:16px;padding:22px 24px}
+.kpi span{font-size:14px;color:#667085}
+.kpi b{display:block;font-size:34px;font-weight:900;margin:8px 0 4px;color:#101828}
+.kpi small{font-size:13px;font-weight:700;color:var(--acc2)}
+.dash{display:grid;grid-template-columns:1.4fr 1fr;gap:20px}
+.dcard{background:#fff;border:1px solid #EAECF0;border-radius:16px;padding:24px}
+.dhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.dhead h3{margin:0;font-size:18px}
+.more{border:0;background:none;color:var(--p);font-size:14px;font-weight:700;cursor:pointer}
+.homemap{background:linear-gradient(160deg,var(--t1),#ECFDF3);border-radius:12px;padding:10px}
+.homemap .kmap{max-height:520px;margin:0 auto}
+.hint{margin:10px 0 0;font-size:13px;color:#667085}
+.lnk{display:flex;align-items:center;justify-content:space-between;padding:18px;border:1px solid #EAECF0;border-radius:12px;margin-bottom:12px;color:#101828 !important}
+.lnk:hover{border-color:var(--pl);box-shadow:0 6px 16px rgba(16,24,40,.08)}
+.lnk b{display:block;font-size:16px}.lnk small{display:block;font-size:13px;color:#667085;margin-top:2px}
+.lnk i{font-style:normal;font-weight:700;color:var(--p);font-size:18px}
+/* 본문 카드 모서리 둥글게 */
+.panel,.tl,.city,.calc{border-radius:16px;border:1px solid #EAECF0;border-top:1px solid #EAECF0;overflow:hidden}
+.row:last-child{border-bottom:0}
+.row .tag{color:var(--p)}
+footer{margin:0;padding:24px 0 30px;border-top:1px solid #EAECF0;color:#667085}
+@media (max-width:900px){
+  .app{flex-direction:column}.sb{position:static;width:100%;height:auto}
+  .mainwrap{padding:24px 18px 0}.kpis{grid-template-columns:repeat(2,1fr)}.dash{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
-<header>
-  <div class="top">
-    <div class="brand" onclick="go('home')">
-      <div class="mark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c4-2 7-6 7-11a7 7 0 0 0-14 0c0 5 3 9 7 11z"/><path d="M12 22V10"/><path d="M12 14l3-3"/></svg></div>
-      <div><div class="name">탄소중립도시</div><div class="sub">국가 탄소중립도시 지원기구 · K-water</div></div>
-    </div>
-    <div class="search">
-      <div class="box">
-        <input id="q" type="search" placeholder="검색 (예: 당진, 기본계획, 제29조)" oninput="onSearch(this.value)" aria-label="검색">
-        <button class="go" aria-label="검색" onclick="document.getElementById('q').focus()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00539A" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button>
+<div class="app">
+  <aside class="sb">
+    <button class="sb-logo" onclick="go('home')"><i aria-hidden="true"></i><span>탄소중립도시<small>탄소중립도시 지원기구 · K-water</small></span></button>
+    <div class="sb-grp">MENU</div>
+    <div id="sbnav"></div>
+  </aside>
+  <div class="mainwrap">
+    <div class="topbar">
+      <div><div class="crumb" id="crumb"></div><h1 class="ptitle" id="ptitle"></h1><div class="psub" id="psub"></div></div>
+      <div class="search">
+        <div class="box">
+          <input id="q" type="search" placeholder="검색 (예: 당진, 기본계획, 제29조)" oninput="onSearch(this.value)" aria-label="검색">
+          <span class="go" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#98A2B3" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></span>
+        </div>
+        <button class="pill" id="clr" style="display:none" onclick="clearSearch()">지우기</button>
       </div>
-      <button class="pill" id="clr" style="display:none" onclick="clearSearch()">지우기</button>
     </div>
+    <main id="main"></main>
+    <footer>© 국가 탄소중립도시 지원기구 K-water. All rights reserved.</footer>
   </div>
-  <div class="bar"></div>
-  <nav id="nav" onmouseleave="this.classList.remove('open')">
-    <div class="navgrid" id="navtop"></div>
-    <div class="mega"><div class="navgrid" id="navcols"></div></div>
-  </nav>
-</header>
-<div id="hero"></div>
-<main id="main"></main>
-<footer>© 국가 탄소중립도시 지원기구 K-water. All rights reserved.</footer>
+</div>
 
 <script>
 const IMG = {nowon: "__IMG_NOWON__", dangjin: "__IMG_DANGJIN__"};
@@ -354,7 +422,7 @@ const CITIES = [
 /* ───── 상태 ───── */
 const S = {m:"home", s:"", q:"", city:"", km:"12000", eff:"12"};
 const firstSub = (m) => { const x = MENU.find(t => t[0] === m); return x && x[2].length ? x[2][0][0] : ""; };
-function go(m, s){ S.m = m; S.s = s || firstSub(m); S.q = ""; document.getElementById("q").value = ""; document.getElementById("nav").classList.remove("open"); render(); window.scrollTo(0,0); }
+function go(m, s){ S.m = m; S.s = s || firstSub(m); S.q = ""; document.getElementById("q").value = ""; render(); window.scrollTo(0,0); }
 function onSearch(v){ S.q = v; render(); }
 function clearSearch(){ S.q = ""; document.getElementById("q").value = ""; render(); }
 
@@ -371,15 +439,25 @@ function rowHTML(r, withGo){
 const list = (m, s) => `<div class="panel">${D.filter(r => r.m === m && r.s === s).map(r => rowHTML(r)).join("")}</div>`;
 
 function homeHTML(){
-  const MINISTRIES = [
-    ["기후에너지환경부", "탄소중립·기후·에너지 정책 총괄, 탄소중립도시 공동 지정", "https://www.me.go.kr", "www.me.go.kr"],
-    ["국토교통부", "국토·도시계획 정책, 탄소중립도시 공동 지정", "https://www.molit.go.kr", "www.molit.go.kr"],
-    ["산업통상부", "산업·통상 정책, 산업 부문 탄소중립 전환", "https://www.motir.go.kr", "www.motir.go.kr"]
+  const KPI = [
+    ["2030 감축목표", "40%", "2018년 대비"],
+    ["2035 감축목표", "53~61%", "2025.11 확정"],
+    ["탄소중립 선도도시", "5곳", "노원·당진·보령·제주·구미"],
+    ["선도도시 조성 목표", "10곳", "2030년까지"]
   ];
-  return `<div class="sec">관련 정부부처</div>
-    <div class="mins">${MINISTRIES.map(m => `<a class="min" href="${m[2]}" target="_blank" rel="noopener">
-      <div class="mtop"><span class="mname">${m[0]}</span><span class="marr" aria-hidden="true">↗</span></div>
-      <p>${m[1]}</p><span class="murl">${m[3]}</span></a>`).join("")}</div>`;
+  const LINKS = [
+    ["기후에너지환경부", "https://www.me.go.kr", "www.me.go.kr"],
+    ["국토교통부", "https://www.molit.go.kr", "www.molit.go.kr"],
+    ["산업통상부", "https://www.motir.go.kr", "www.motir.go.kr"]
+  ];
+  return `<div class="kpis">${KPI.map(k => `<div class="kpi"><span>${k[0]}</span><b>${k[1]}</b><small>${k[2]}</small></div>`).join("")}</div>
+    <div class="dash">
+      <div class="dcard"><div class="dhead"><h3>탄소중립 선도도시</h3><button class="more" onclick="go('city','pilot')">자세히 보기 ›</button></div>
+        <div class="homemap">${mapSVG()}</div><p class="hint">지도에서 도시를 누르면 상세 내용으로 이동합니다.</p></div>
+      <div class="dcard"><div class="dhead"><h3>관련 홈페이지</h3></div>
+        ${LINKS.map(l => `<a class="lnk" href="${l[1]}" target="_blank" rel="noopener"><span><b>${l[0]}</b><small>${l[2]}</small></span><i aria-hidden="true">↗</i></a>`).join("")}
+      </div>
+    </div>`;
 }
 
 function timelineHTML(){
@@ -417,12 +495,13 @@ function mapSVG(){
 }
 /* ───── 구글 지도 (API 키가 있을 때) ───── */
 const GKEY = "__GKEY__";
+const CSSV = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 let gmap = null, gmarkers = {};
 function pinIcon(on){
-  return {path: google.maps.SymbolPath.CIRCLE, scale: on ? 11 : 9, fillColor: on ? "#F08A00" : "#00539A",
+  return {path: google.maps.SymbolPath.CIRCLE, scale: on ? 11 : 9, fillColor: on ? CSSV("--acc") : CSSV("--p"),
           fillOpacity: 1, strokeColor: "#fff", strokeWeight: 3, labelOrigin: new google.maps.Point(0, -2.4)};
 }
-function pinLabel(name, on){ return {text: name, color: on ? "#C46A00" : "#00539A", fontWeight: "700", fontSize: "14px"}; }
+function pinLabel(name, on){ return {text: name, color: on ? CSSV("--acc") : CSSV("--p"), fontWeight: "700", fontSize: "14px"}; }
 window.gm_authFailure = function(){
   const el = document.getElementById("gmap");
   if (el) el.innerHTML = '<div class="empty" style="margin:20px">구글 지도를 불러오지 못했습니다. API 키 설정을 확인해 주세요.</div>';
@@ -450,6 +529,7 @@ function loadGoogle(){
 }
 
 function pickCity(id){
+  if (S.m === "home") { S.city = id; go("city", "pilot"); return; }
   S.city = S.city === id ? "" : id;
   const info = document.getElementById("cityinfo");
   if (gmap && info && document.getElementById("gmap")) {
@@ -477,15 +557,15 @@ function calcHTML(){
   const gas = km / eff * 2.3, ev = km / 5 * 0.43, h2 = km / 100 * 10;
   const bar = (kg, color, name, note) => `<div class="cr"><div class="n">${name}<small>${note}</small></div>
     <div class="track"><div class="fill" style="background:${color};width:${gas > 0 ? Math.min(100, kg / gas * 100) : 0}%"></div></div>
-    <div class="v"><b style="font-size:18px">${fmt(kg)}</b> kg CO₂/년 <span style="color:#00539A;font-weight:700">${kg === gas || gas <= 0 ? "" : "▼ " + Math.round((1 - kg / gas) * 100) + "% 감축"}</span></div></div>`;
+    <div class="v"><b style="font-size:18px">${fmt(kg)}</b> kg CO₂/년 <span style="color:var(--p);font-weight:700">${kg === gas || gas <= 0 ? "" : "▼ " + Math.round((1 - kg / gas) * 100) + "% 감축"}</span></div></div>`;
   return `<div class="calc">
-    <div style="font-size:14px;font-weight:700;color:#00539A;letter-spacing:1px;margin-bottom:6px">탄소 감축 계산기</div>
+    <div style="font-size:14px;font-weight:700;color:var(--p);letter-spacing:1px;margin-bottom:6px">탄소 감축 계산기</div>
     <h3 style="margin:0 0 18px;font-size:24px;font-weight:900">내 차를 바꾸면 1년에 탄소가 얼마나 줄까?</h3>
     <div style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:12px">
       <label>연간 주행거리 (km)<input type="number" min="0" value="${S.km}" onchange="S.km=this.value;render()"></label>
       <label>현재 휘발유차 연비 (km/L)<input type="number" min="1" step="0.5" value="${S.eff}" onchange="S.eff=this.value;render()"></label>
     </div>
-    ${bar(gas,"#7C8DA0","휘발유차","현재 차량")}${bar(ev,"#00539A","전기차","국내 전력 평균 가정")}${bar(h2,"#20B9F0","수소차","그레이 수소 가정")}
+    ${bar(gas,"#7C8DA0","휘발유차","현재 차량")}${bar(ev,"var(--p)","전기차","국내 전력 평균 가정")}${bar(h2,"var(--pl)","수소차","그레이 수소 가정")}
     <div class="msg">${gas > 0 ? `전기차로 바꾸면 연간 약 ${fmt(gas - ev)}kg, 수소차(그레이 수소)로 바꾸면 약 ${fmt(gas - h2)}kg의 이산화탄소를 줄일 수 있습니다. 전기차 기준 감축량은 30년생 소나무 약 ${fmt((gas - ev) / 6.6)}그루가 1년간 흡수하는 양과 비슷합니다.` : "주행거리를 입력해 주세요."}</div>
     <div class="note">계산 가정(참고용): 휘발유 1L당 2.3kg CO₂, 전기차 전비 5km/kWh, 전력 1kWh당 0.43kg CO₂, 수소차 100km/kg, 수소(그레이) 1kg당 10kg CO₂, 소나무 1그루 연 6.6kg 흡수. 주행 단계만 계산했습니다.</div>
   </div>`;
@@ -504,7 +584,7 @@ function searchHTML(q){
   const key = q.toLowerCase();
   const pool = D.concat(CITIES.map(c => ({m:"city", s:"pilot", tag:"선도도시", h:c.name, p:"비전: " + c.vision + "\n" + c.items.map(i => i[0] + ": " + i[1]).join("\n")})));
   const hits = pool.filter(r => [ML[r.m], SL[r.m+":"+r.s], r.tag, r.h, r.p, r.a, r.b].join(" ").toLowerCase().includes(key));
-  let html = `<div class="crumb">통합 검색</div><h2 class="ptitle">‘${q}’ 검색 결과 ${hits.length}건</h2>`;
+  let html = `<p class="psub" style="margin:-10px 0 18px">‘${q}’ 검색 결과 ${hits.length}건</p>`;
   if (hits.length) html += `<div class="panel">${hits.map(r => rowHTML(Object.assign({}, r, {tag: ML[r.m] + " › " + SL[r.m+":"+r.s] + "<br>" + r.tag}), true)).join("")}</div>`;
   if (!hits.length) html += `<div class="empty">일치하는 내용이 없습니다. 다른 검색어를 입력해 보세요.</div>`;
   return html;
@@ -514,33 +594,28 @@ function render(){
   const q = S.q.trim(), searching = q.length > 0;
   document.getElementById("clr").style.display = searching ? "" : "none";
 
-  document.getElementById("navtop").innerHTML = MENU.map(m =>
-    `<button class="nt ${!searching && S.m === m[0] ? "on" : ""}" onmouseenter="document.getElementById('nav').classList.add('open')" onclick="go('${m[0]}')">${m[1]}</button>`).join("");
-  document.getElementById("navcols").innerHTML = MENU.map(m =>
-    `<div class="col">${m[2].map(s => `<button class="mi" onclick="go('${m[0]}','${s[0]}')">${s[1]}</button>`).join("")}</div>`).join("");
+  /* 왼쪽 메뉴: 선택한 큰 분류의 세부메뉴가 펼쳐짐 */
+  const home = `<button class="sb-it ${!searching && S.m === "home" ? "on" : ""}" onclick="go('home')">홈</button>`;
+  document.getElementById("sbnav").innerHTML = home + MENU.map(m => {
+    const open = !searching && S.m === m[0];
+    return `<button class="sb-it ${open ? "on" : ""}" onclick="go('${m[0]}')"><span>${m[1]}</span><span class="car">${open ? "▾" : "▸"}</span></button>
+      ${open ? `<div class="sb-subs">${m[2].map(x => `<button class="sb-sub ${S.s === x[0] ? "on" : ""}" onclick="go('${m[0]}','${x[0]}')">${x[1]}</button>`).join("")}</div>` : ""}`;
+  }).join("");
 
-  document.getElementById("hero").innerHTML = (S.m === "home" && !searching) ? `
-    <section class="hero"><div class="c1"></div><div class="c2"></div><div class="in">
-      <div class="eyebrow"><span></span>KOREA CENTER FOR NET-ZERO CITIES</div>
-      <h1>탄소중립을 도시공간에 구현하는<br>탄소중립도시</h1>
-      <p>국가 탄소중립도시 지원기구 K-water가 탄소중립 선도도시를 비롯한 탄소중립도시 정책을 지원합니다.<br>상단 메뉴에서 탄소중립, 탄소중립도시, 지원기구, 법체계 및 계획, 돋보기를 확인해 보세요.</p>
-    </div></section>` : "";
-
+  const crumb = document.getElementById("crumb"), title = document.getElementById("ptitle"), sub = document.getElementById("psub");
   const main = document.getElementById("main");
-  if (searching) { main.innerHTML = searchHTML(q); return; }
-  if (S.m === "home") { main.innerHTML = homeHTML(); return; }
+  if (searching) {
+    crumb.textContent = "통합 검색"; title.textContent = "검색 결과"; sub.textContent = "";
+    main.innerHTML = searchHTML(q); return;
+  }
+  if (S.m === "home") {
+    crumb.textContent = ""; title.textContent = "탄소중립도시 한눈에 보기"; sub.textContent = "국가 탄소중립도시 지원기구 · K-water";
+    main.innerHTML = homeHTML(); return;
+  }
   const menu = MENU.find(m => m[0] === S.m);
-  main.innerHTML = `<div class="layout">
-    <aside class="side">
-      <div class="side-head">${menu[1]}</div>
-      <ul>${menu[2].map(s => `<li><button class="${S.s === s[0] ? "on" : ""}" onclick="go('${S.m}','${s[0]}')"><span>${s[1]}</span><span class="arr">›</span></button></li>`).join("")}</ul>
-    </aside>
-    <section class="content">
-      <div class="crumb">홈 › ${menu[1]} › ${SL[S.m + ":" + S.s]}</div>
-      <h2 class="ptitle">${SL[S.m + ":" + S.s]}</h2>
-      ${contentHTML()}
-    </section>
-  </div>`;
+  crumb.textContent = "홈 › " + menu[1] + " › " + SL[S.m + ":" + S.s];
+  title.textContent = SL[S.m + ":" + S.s]; sub.textContent = "";
+  main.innerHTML = contentHTML();
   gmap = null;
   if (GKEY && document.getElementById("gmap")) loadGoogle();
 }
@@ -558,6 +633,7 @@ except Exception:
 
 page = (
     PAGE.replace("__GKEY__", GOOGLE_KEY)
+    .replace("__THEME__", THEME_CSS)
     .replace("__IMG_NOWON__", image_data("노원.jpg"))
     .replace("__IMG_DANGJIN__", image_data("당진.jpg"))
 )
