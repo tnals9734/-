@@ -1,4 +1,8 @@
 import base64
+import csv
+import io
+import json
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import streamlit as st
@@ -278,6 +282,37 @@ footer{margin:0;padding:24px 0 30px;border-top:1px solid #EAECF0;color:#667085}
   .app{flex-direction:column}.sb{position:static;width:100%;height:auto}
   .mainwrap{padding:24px 18px 0}.kpis{grid-template-columns:repeat(2,1fr)}.dash{grid-template-columns:1fr}
 }
+/* ───── 공정관리 ───── */
+.notice{background:#FFFAEB;border:1px solid #FEDF89;color:#93370D;border-radius:12px;padding:12px 16px;font-size:14px;margin-bottom:16px}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:700;white-space:nowrap}
+.badge.ok{background:#ECFDF3;color:#067647}.badge.warn{background:#FFFAEB;color:#B54708}.badge.bad{background:#FEF3F2;color:#B42318}.badge.done{background:var(--t2);color:var(--p)}
+.pstat{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#fff;border:1px solid #EAECF0;border-left:6px solid #12B76A;border-radius:16px;padding:18px 22px;margin-bottom:20px;font-size:17px}
+.pstat.warn{border-left-color:#F79009}.pstat.bad{border-left-color:#F04438}.pstat.done{border-left-color:var(--p)}
+.pstat .badge{font-size:15px;padding:5px 14px}.pgap{margin-left:auto;color:#667085;font-size:15px;font-weight:700}
+.kpi small.neg{color:#D92D20}
+.scurve{width:100%;height:auto;display:block}
+.scurve .gl{stroke:#EAECF0}.scurve .ax{font-size:12px;fill:#667085;font-family:'Noto Sans KR',sans-serif}
+.scurve .today{stroke:#98A2B3;stroke-dasharray:4 4}
+.scurve .lp{fill:none;stroke:var(--p);stroke-width:2.5;stroke-dasharray:7 5}
+.scurve .la{fill:none;stroke:var(--acc2);stroke-width:3.5;stroke-linejoin:round}
+.scurve .pa{fill:var(--acc2);stroke:#fff;stroke-width:2}
+.legend{display:flex;gap:18px;font-size:13px;color:#475467;margin-top:6px;flex-wrap:wrap}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.legend .k1{background:repeating-linear-gradient(90deg,var(--p) 0 6px,transparent 6px 9px)}.legend .k2{background:var(--acc2)}
+.legend .k3{background:var(--t2);height:10px}.legend .k4{background:#98A2B3;width:2px;height:12px}
+.lrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #F2F4F7;font-size:14px}
+.lrow .ln{flex:1;font-weight:700}.lrow .lv{color:#667085;font-size:13px}
+table.ptable{width:100%;border-collapse:collapse;font-size:14px;min-width:980px}
+.ptable th{background:#F9FAFB;color:#475467;font-weight:700;text-align:left;padding:12px 14px;border-bottom:1px solid #EAECF0;white-space:nowrap}
+.ptable td{padding:14px;border-bottom:1px solid #F2F4F7;vertical-align:middle}
+.ptable .num{text-align:right;white-space:nowrap}
+.ptable .tn{min-width:220px}.ptable .tn b{display:block;font-size:15px}.ptable .tn small{display:block;color:#667085;font-size:12px;margin-top:2px}.ptable .tn small.tnote{color:#B54708}
+.ptable .gt{width:42%;min-width:340px}
+.gmon{position:relative;height:16px}.gmon span{position:absolute;font-size:11px;color:#667085;transform:translateX(-2px)}
+.gtrack{position:relative;height:22px;background:#F9FAFB;border-radius:6px}
+.gbar{position:absolute;top:3px;height:16px;background:var(--t2);border-radius:5px;overflow:hidden}
+.gfill{height:100%;background:var(--acc2)}.gfill.warn{background:#F79009}.gfill.bad{background:#F04438}.gfill.done{background:var(--p)}
+.gnow{position:absolute;top:-3px;bottom:-3px;width:2px;background:#98A2B3}
 </style>
 </head>
 <body>
@@ -311,11 +346,13 @@ const MENU = [
   ["cn","탄소중립",[["intro","탄소중립 소개"],["vision","비전 및 전략"]]],
   ["city","탄소중립도시",[["smart","스마트 그린도시"],["green","탄소중립 그린도시"],["pilot","탄소중립 선도도시"]]],
   ["org","탄소중립도시 지원기구",[["about","기구 소개"]]],
-  ["law","법체계 및 계획",[["act","탄소중립기본법"],["decree","시행령"],["plan","관련 계획"]]],
+  ["law","법체계 및 계획",[["act","탄소중립기본법 · 시행령"],["plan","관련 계획"]]],
+  ["prog","용역 공정관리",[["status","공정 현황"],["tasks","세부 공정표"]]],
   ["look","돋보기",[["policy","국내외 정책 동향"],["faq","탄소중립 궁금증"]]]
 ];
 const ML = {}, SL = {};
 MENU.forEach(m => { ML[m[0]] = m[1]; m[2].forEach(s => SL[m[0]+":"+s[0]] = s[1]); });
+SL["law:decree"] = SL["law:act"];   // 시행령 내용은 "탄소중립기본법 · 시행령" 화면에 함께 표시
 
 /* ───── 내용 데이터: [메뉴, 하위메뉴, 구분, 제목, 내용, 주요사업, 위탁내용] ───── */
 const D = [
@@ -413,7 +450,7 @@ const CITIES = [
 /* ───── 상태 ───── */
 const S = {m:"home", s:"", q:"", city:"", km:"12000", eff:"12"};
 const firstSub = (m) => { const x = MENU.find(t => t[0] === m); return x && x[2].length ? x[2][0][0] : ""; };
-function go(m, s){ S.m = m; S.s = s || firstSub(m); S.q = ""; document.getElementById("q").value = ""; render(); window.scrollTo(0,0); }
+function go(m, s){ if (m === "law" && s === "decree") s = "act"; S.m = m; S.s = s || firstSub(m); S.q = ""; document.getElementById("q").value = ""; render(); window.scrollTo(0,0); }
 function onSearch(v){ S.q = v; render(); }
 function clearSearch(){ S.q = ""; document.getElementById("q").value = ""; render(); }
 
@@ -554,8 +591,120 @@ function calcHTML(){
   </div>`;
 }
 
+/* ═════ 용역 공정관리 (구미 선도도시 기본계획 용역) ═════ */
+const PROG = __PROG__;
+const PINFO = [
+  ["용역명", "탄소중립 선도도시(구미) 기본계획 수립 용역"],
+  ["계약", "2026.4.27 위탁용역 계약 (기후부 ↔ K-water, 2.9억원)"],
+  ["용역기간", "2026.7.13 착수 ~ 2027.5.8"],
+  ["기준일", PROG.date]
+];
+const dd = (x) => new Date(x + "T00:00:00");
+const clamp = (v) => Math.max(0, Math.min(100, v));
+function planPct(t, d){ const a = dd(t.start), b = dd(t.end); if (d <= a) return 0; if (d >= b) return 100; return (d - a) / (b - a) * 100; }
+function overall(d){
+  const W = PROG.tasks.reduce((x, t) => x + t.w, 0) || 1;
+  return { plan: PROG.tasks.reduce((x, t) => x + t.w * planPct(t, d), 0) / W,
+           act: PROG.tasks.reduce((x, t) => x + t.w * clamp(t.actual), 0) / W };
+}
+function judge(plan, act){
+  if (act >= 100) return ["완료", "done"];
+  const g = act - plan;
+  if (g >= -5) return ["정상", "ok"];
+  if (g >= -10) return ["주의", "warn"];
+  return ["지연", "bad"];
+}
+const span = () => ({ s: new Date(Math.min(...PROG.tasks.map(t => dd(t.start)))), e: new Date(Math.max(...PROG.tasks.map(t => dd(t.end)))) });
+const f1 = (v) => (Math.round(v * 10) / 10).toFixed(1);
+const ymd = (d) => `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
+
+function sampleNote(){
+  return PROG.sample ? `<div class="notice">지금은 <b>예시 데이터</b>로 보여주고 있습니다. 깃허브에 <b>구미_공정표.csv</b>를 올리면 실제 공정표로 바뀝니다.</div>` : "";
+}
+
+function sCurveSVG(){
+  const {s, e} = span(), now = dd(PROG.date);
+  const W = 760, H = 300, L = 46, R = 16, T = 16, B = 40, iw = W - L - R, ih = H - T - B;
+  const X = (d) => L + (d - s) / (e - s) * iw, Y = (v) => T + ih - v / 100 * ih;
+  const pts = []; let d = new Date(s);
+  while (d < e) { pts.push(new Date(d)); d = new Date(d.getFullYear(), d.getMonth() + 1, 1); }
+  pts.push(e);
+  const plan = pts.map(p => `${X(p).toFixed(1)},${Y(overall(p).plan).toFixed(1)}`).join(" ");
+  const hist = (PROG.hist || []).map(h => [dd(h.date), h.actual]).filter(h => h[0] <= now);
+  const o = overall(now); hist.push([now, o.act]); hist.unshift([s, 0]);
+  const act = hist.sort((a, b) => a[0] - b[0]).map(h => `${X(h[0]).toFixed(1)},${Y(h[1]).toFixed(1)}`).join(" ");
+  const grid = [0, 25, 50, 75, 100].map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" class="gl"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" class="ax">${v}%</text>`).join("");
+  const xl = pts.slice(0, -1).map(p => `<text x="${X(p)}" y="${H - 14}" text-anchor="middle" class="ax">${String(p.getFullYear()).slice(2)}.${p.getMonth() + 1}</text>`).join("");
+  const nx = X(now);
+  return `<svg viewBox="0 0 ${W} ${H}" class="scurve" role="img" aria-label="계획 대비 실적 누적 공정률 그래프">
+    ${grid}${xl}
+    <line x1="${nx}" x2="${nx}" y1="${T}" y2="${T + ih}" class="today"/><text x="${nx + 6}" y="${T + 12}" class="ax">기준일</text>
+    <polyline points="${plan}" class="lp"/><polyline points="${act}" class="la"/>
+    <circle cx="${nx}" cy="${Y(o.act)}" r="5" class="pa"/>
+  </svg>
+  <div class="legend"><span><i class="k1"></i>계획 공정률</span><span><i class="k2"></i>실적 공정률</span></div>`;
+}
+
+function progStatusHTML(){
+  const now = dd(PROG.date), o = overall(now), {s, e} = span();
+  const j = judge(o.plan, o.act), gap = o.act - o.plan;
+  const el = clamp((now - s) / (e - s) * 100), days = Math.max(0, Math.ceil((e - now) / 86400000));
+  const late = PROG.tasks.filter(t => judge(planPct(t, now), t.actual)[1] === "bad" || judge(planPct(t, now), t.actual)[1] === "warn");
+  const msg = j[1] === "ok" ? "계획 대비 정상적으로 진행되고 있습니다."
+            : j[1] === "warn" ? "계획보다 다소 늦어지고 있어 확인이 필요합니다."
+            : j[1] === "bad" ? "계획보다 크게 지연되고 있어 만회 대책이 필요합니다." : "모든 공정이 완료되었습니다.";
+  return sampleNote() + `
+    <div class="pstat ${j[1]}"><span class="badge ${j[1]}">${j[0]}</span><b>${msg}</b><span class="pgap">계획 대비 ${gap >= 0 ? "+" : ""}${f1(gap)}%p</span></div>
+    <div class="kpis">
+      <div class="kpi"><span>계획 공정률</span><b>${f1(o.plan)}%</b><small>기준일 ${PROG.date}</small></div>
+      <div class="kpi"><span>실적 공정률</span><b>${f1(o.act)}%</b><small class="${gap < -5 ? "neg" : ""}">${gap >= 0 ? "+" : ""}${f1(gap)}%p</small></div>
+      <div class="kpi"><span>기간 경과율</span><b>${f1(el)}%</b><small>${ymd(s)} ~ ${ymd(e)}</small></div>
+      <div class="kpi"><span>남은 기간</span><b>${days}일</b><small>준공 ${ymd(e)}</small></div>
+    </div>
+    <div class="dash">
+      <div class="dcard"><div class="dhead"><h3>누적 공정률 (S-커브)</h3></div>${sCurveSVG()}</div>
+      <div class="dcard"><div class="dhead"><h3>용역 개요</h3></div>
+        <table class="it">${PINFO.map(i => `<tr><th>${i[0]}</th><td>${i[1]}</td></tr>`).join("")}</table>
+        <div class="dhead" style="margin-top:18px"><h3>확인이 필요한 공정</h3><button class="more" onclick="go('prog','tasks')">세부 공정표 ›</button></div>
+        ${late.length ? late.map(t => { const p = planPct(t, now), jj = judge(p, t.actual);
+          return `<div class="lrow"><span class="badge ${jj[1]}">${jj[0]}</span><span class="ln">${t.name}</span><span class="lv">계획 ${f1(p)}% · 실적 ${f1(t.actual)}%</span></div>`; }).join("")
+          : `<p class="hint">지연되거나 주의가 필요한 공정이 없습니다.</p>`}
+      </div>
+    </div>
+    <p class="hint">판정 기준: 실적이 계획보다 5%p 이내로 뒤처지면 정상, 5~10%p는 주의, 10%p 넘게 뒤처지면 지연. 계획 공정률은 각 공정의 시작·종료일과 기준일로 자동 계산하고, 전체 공정률은 가중치로 합산합니다.</p>`;
+}
+
+function progTasksHTML(){
+  const now = dd(PROG.date), {s, e} = span();
+  const P = (d) => clamp((d - s) / (e - s) * 100);
+  const months = []; let d = new Date(s.getFullYear(), s.getMonth(), 1);
+  while (d <= e) { months.push(new Date(d)); d = new Date(d.getFullYear(), d.getMonth() + 1, 1); }
+  const head = months.map(m => `<span style="left:${P(m < s ? s : m)}%">${String(m.getFullYear()).slice(2)}.${m.getMonth() + 1}</span>`).join("");
+  const rows = PROG.tasks.map(t => {
+    const p = planPct(t, now), j = judge(p, t.actual), a = P(dd(t.start)), b = P(dd(t.end));
+    return `<tr>
+      <td class="tn"><b>${t.name}</b><small>${t.phase ? t.phase + " · " : ""}${t.start.replace(/-/g, ".")} ~ ${t.end.replace(/-/g, ".")}</small>${t.note ? `<small class="tnote">${t.note}</small>` : ""}</td>
+      <td class="num">${t.w}%</td>
+      <td class="num">${f1(p)}%</td>
+      <td class="num"><b>${f1(t.actual)}%</b></td>
+      <td><span class="badge ${j[1]}">${j[0]}</span></td>
+      <td class="gt"><div class="gtrack"><div class="gbar" style="left:${a}%;width:${Math.max(b - a, 1)}%"><div class="gfill ${j[1]}" style="width:${clamp(t.actual)}%"></div></div><div class="gnow" style="left:${P(now)}%"></div></div></td>
+    </tr>`;
+  }).join("");
+  return sampleNote() + `<div class="dcard" style="padding:0;overflow:auto">
+    <table class="ptable">
+      <thead><tr><th>세부 공정</th><th class="num">가중치</th><th class="num">계획</th><th class="num">실적</th><th>상태</th><th class="gt"><div class="gmon">${head}</div></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <div class="legend" style="margin-top:12px"><span><i class="k3"></i>공정 기간</span><span><i class="k2"></i>실적 진행</span><span><i class="k4"></i>기준일 (${PROG.date})</span></div>`;
+}
+
 function contentHTML(){
   const k = S.m + ":" + S.s;
+  if (k === "law:act") return `<div class="sec">기후위기 대응을 위한 탄소중립·녹색성장 기본법</div>${list("law","act")}
+    <div class="sec">시행령</div>${list("law","decree")}`;
+  if (k === "prog:status") return progStatusHTML();
+  if (k === "prog:tasks") return progTasksHTML();
   if (S.m === "home") return homeHTML();
   if (k === "city:pilot") return pilotHTML();
   if (k === "look:faq") return calcHTML() + list("look","faq");
@@ -611,11 +760,73 @@ render();
 try:
     GOOGLE_KEY = st.secrets.get("GOOGLE_MAPS_API_KEY", "")
 except Exception:
-    GOOGLE_KEY = "AIzaSyAdZTHbCp_t5yGFpOntu2oK7usRPh6lflc"
+    GOOGLE_KEY = ""
+
+# ═════════════════════════════════════════════
+# 용역 공정관리 데이터 (구미 선도도시 기본계획 용역)
+#  - 구미_공정표.csv  : 단계,세부공정,시작일,종료일,가중치,실적공정률,비고
+#  - 구미_공정실적.csv: 기준일,실적공정률   (월별 누적 실적, 없어도 됨)
+#  - 파일이 없으면 아래 예시 데이터로 보여줍니다.
+# ═════════════════════════════════════════════
+REPORT_DATE = ""   # 기준일. 비워두면 오늘 날짜. 예: "2026-11-30"
+
+SAMPLE_TASKS = [
+    ["착수", "착수 및 과업수행계획 수립", "2026-07-13", "2026-08-14", 5, 100, ""],
+    ["현황분석", "현황조사 및 온실가스 배출 분석", "2026-07-27", "2026-10-16", 15, 100, ""],
+    ["현황분석", "지자체 제안사업 분석", "2026-09-01", "2026-11-27", 15, 85, "관계기관 자료 회신 지연"],
+    ["계획수립", "감축 목표 및 추진전략 수립", "2026-10-15", "2027-01-15", 15, 40, ""],
+    ["계획수립", "세부 사업계획 및 사업비 산정", "2026-12-01", "2027-03-12", 20, 0, ""],
+    ["계획수립", "재원조달 및 연계방안 수립", "2027-01-15", "2027-03-31", 10, 0, ""],
+    ["협의", "자문회의·보고회 및 관계기관 협의", "2026-08-17", "2027-04-23", 10, 35, ""],
+    ["완료", "최종보고서 작성 및 납품", "2027-03-15", "2027-05-08", 10, 0, ""],
+]
+SAMPLE_HIST = [["2026-07-31", 1.5], ["2026-08-31", 8.0], ["2026-09-30", 17.5], ["2026-10-31", 29.0], ["2026-11-30", 40.5]]
+
+
+def read_csv(name):
+    p = BASE_DIR / name
+    if not p.exists():
+        return None
+    raw = p.read_bytes()
+    for enc in ("utf-8-sig", "cp949"):
+        try:
+            text = raw.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    rows = [r for r in csv.reader(io.StringIO(text)) if any(c.strip() for c in r)]
+    return rows[1:]  # 첫 줄(제목줄) 제외
+
+
+def num(x):
+    try:
+        return float(str(x).replace("%", "").replace(",", "").strip())
+    except ValueError:
+        return 0.0
+
+
+def day(x):
+    return str(x).strip().replace(".", "-").replace("/", "-")
+
+
+rows = read_csv("구미_공정표.csv")
+is_sample = rows is None
+rows = SAMPLE_TASKS if is_sample else rows
+tasks = [
+    {"phase": r[0].strip() if r[0] else "", "name": r[1].strip(), "start": day(r[2]), "end": day(r[3]),
+     "w": num(r[4]), "actual": num(r[5]), "note": (r[6].strip() if len(r) > 6 and r[6] else "")}
+    for r in rows if len(r) >= 6
+]
+hist_rows = read_csv("구미_공정실적.csv")
+hist_rows = (SAMPLE_HIST if is_sample else []) if hist_rows is None else hist_rows
+hist = [{"date": day(r[0]), "actual": num(r[1])} for r in hist_rows if len(r) >= 2]
+today = (datetime.now(timezone.utc) + timedelta(hours=9)).strftime("%Y-%m-%d")
+PROG = {"tasks": tasks, "hist": hist, "date": REPORT_DATE or today, "sample": is_sample}
 
 page = (
     PAGE.replace("__GKEY__", GOOGLE_KEY)
     .replace("__THEME__", THEME_CSS)
+    .replace("__PROG__", json.dumps(PROG, ensure_ascii=False))
     .replace("__IMG_NOWON__", image_data("노원.jpg"))
     .replace("__IMG_DANGJIN__", image_data("당진.jpg"))
 )
