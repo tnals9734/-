@@ -490,9 +490,9 @@ function homeHTML(){
     ["선도도시 조성 목표", "10곳", "2030년까지"]
   ];
   const LINKS = [
-    ["기후에너지환경부", "https://www.me.go.kr", "www.me.go.kr"],
-    ["국토교통부", "https://www.molit.go.kr", "www.molit.go.kr"],
-    ["산업통상부", "https://www.motir.go.kr", "www.motir.go.kr"]
+    ["기후에너지환경부", "https://mcee.go.kr", "mcee.go.kr"],
+    ["온실가스종합정보센터", "https://www.gir.go.kr", "www.gir.go.kr"],
+    ["ORS 상쇄등록부", "https://ors.gir.go.kr/ors/", "ors.gir.go.kr"]
   ];
   return `<div class="kpis">${KPI.map(k => `<div class="kpi"><span>${k[0]}</span><b>${k[1]}</b><small>${k[2]}</small></div>`).join("")}</div>
     <div class="dash">
