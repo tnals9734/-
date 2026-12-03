@@ -155,7 +155,7 @@ table.it td{padding:10px 14px;border-bottom:1px solid #DCE4EC;line-height:1.7;co
 .mapbox{flex:0 1 440px;min-width:280px}
 .kmap{width:100%;height:auto;display:block}
 .mapbox.wide{flex:1 1 480px}
-.gmap{width:100%;height:600px;border:1px solid #DCE4EC;border-radius:6px;background:#E8EEF4}
+.gmap{width:100%;height:600px;border:1px solid #EAECF0;border-radius:12px;overflow:hidden;background:#E8EEF4}
 .kmap .land{fill:var(--t2);stroke:var(--pm);stroke-opacity:.55;stroke-width:1.5;stroke-linejoin:round}
 .pin{cursor:pointer;outline:none}
 .pin .dotc{fill:var(--p);fill-opacity:.8;stroke:#fff;stroke-width:3}
@@ -497,7 +497,7 @@ function homeHTML(){
   return `<div class="kpis">${KPI.map(k => `<div class="kpi"><span>${k[0]}</span><b>${k[1]}</b><small>${k[2]}</small></div>`).join("")}</div>
     <div class="dash">
       <div class="dcard"><div class="dhead"><h3>탄소중립 선도도시</h3><button class="more" onclick="go('city','pilot')">자세히 보기 ›</button></div>
-        <div class="homemap">${mapSVG()}</div><p class="hint">지도에서 도시를 누르면 상세 내용으로 이동합니다.</p></div>
+        ${GKEY ? `<div id="gmap" class="gmap" style="height:520px"></div>` : `<div class="homemap">${mapSVG()}</div>`}<p class="hint">지도에서 도시를 누르면 상세 내용으로 이동합니다.</p></div>
       <div class="dcard"><div class="dhead"><h3>관련 홈페이지</h3></div>
         ${LINKS.map(l => `<a class="lnk" href="${l[1]}" target="_blank" rel="noopener"><span><b>${l[0]}</b><small>${l[2]}</small></span><i aria-hidden="true">↗</i></a>`).join("")}
       </div>
@@ -791,7 +791,10 @@ function render(){
   }
   if (S.m === "home") {
     crumb.textContent = ""; title.textContent = "탄소중립도시 한눈에 보기"; sub.textContent = "국가 탄소중립도시 지원기구 · K-water";
-    main.innerHTML = homeHTML(); return;
+    main.innerHTML = homeHTML();
+    gmap = null;
+    if (GKEY && document.getElementById("gmap")) loadGoogle();
+    return;
   }
   const menu = MENU.find(m => m[0] === S.m);
   crumb.textContent = "홈 › " + menu[1] + " › " + SL[S.m + ":" + S.s];
