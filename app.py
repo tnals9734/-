@@ -329,6 +329,41 @@ table.ptable{width:100%;border-collapse:collapse;font-size:14px;min-width:980px}
 .gplan{position:absolute;top:50%;height:18px;transform:translateY(-50%);background:#D9D9D9}
 .gact{position:absolute;top:50%;height:3px;transform:translateY(-50%);background:#1D4ED8;border-radius:2px}
 .gtoday{position:absolute;top:0;bottom:0;border-left:2px dashed #E11D48;opacity:.8}
+/* ───── 블로그 글 ───── */
+.blog{max-width:760px;margin:0 auto;background:#fff;border:1px solid #EAECF0;border-radius:16px;padding:48px 56px 40px;color:#222;font-size:17px;line-height:1.9}
+.bcat{display:inline-block;font-size:14px;font-weight:700;color:var(--acc2);margin-bottom:10px}
+.btitle{font-size:32px;line-height:1.4;margin:0 0 20px;font-weight:900;letter-spacing:-.5px;color:#111}
+.bauthor{display:flex;align-items:center;gap:12px;padding-bottom:22px;border-bottom:1px solid #EAECF0;margin-bottom:30px}
+.bava{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--acc2),var(--pl));flex:none}
+.bauthor b{display:block;font-size:15px}.bauthor small{display:block;font-size:13px;color:#888}
+.bcover{border-radius:14px;min-height:220px;padding:28px 32px;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;margin-bottom:28px}
+.bcover span{font-size:13px;font-weight:700;opacity:.85;letter-spacing:1px}.bcover b{font-size:24px;line-height:1.4}
+.blead{font-size:18px;color:#444;margin:0 0 28px}
+.btoc{background:#F7F8FA;border-radius:12px;padding:20px 26px;margin-bottom:36px;font-size:15px}
+.btoc b{font-size:15px}.btoc ol{margin:8px 0 0;padding-left:20px}.btoc a{color:#333}.btoc a:hover{color:var(--p);text-decoration:underline}
+.bsec{margin:0 0 8px}
+.bkick{font-size:13px;font-weight:700;color:var(--p);margin-bottom:4px}
+.bsec h2{font-size:23px;line-height:1.45;margin:0 0 14px;padding-left:12px;border-left:4px solid var(--acc2);color:#111}
+.bsec p{margin:0 0 14px}
+.bsec ul{margin:0 0 14px;padding:16px 22px 16px 40px;background:#F9FAFB;border-radius:10px}
+.bsec li{margin:4px 0}
+.bans{display:flex;gap:12px;background:#F7F8FA;border-radius:12px;padding:18px 22px}
+.bans>b{color:var(--acc2);font-size:20px;line-height:1.6}.bans p:last-child,.bans ul:last-child{margin-bottom:0}
+.bdiv{display:flex;justify-content:center;gap:10px;margin:34px 0}
+.bdiv span{width:6px;height:6px;border-radius:50%;background:#D0D5DD}
+.bcalc{margin:0 0 36px}.bcalc .calc{padding:24px;border-radius:14px}
+.bcalc .cr .n{flex:0 0 150px}.bcalc .cr .v{flex:0 0 220px}
+.btags{display:flex;flex-wrap:wrap;gap:8px;margin:40px 0 24px}
+.btags span{font-size:14px;color:var(--p);background:var(--t1);border-radius:20px;padding:5px 14px}
+.bfoot{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #EAECF0;border-bottom:1px solid #EAECF0;padding:16px 0;font-size:15px;color:#555}
+.blike{height:40px;padding:0 20px;border-radius:20px;border:1px solid #D0D5DD;background:#fff;font-size:15px;cursor:pointer}
+.blike:before{content:"♡ "}.blike.on{border-color:#F04438;color:#F04438}.blike.on:before{content:"♥ "}
+.bmore{margin-top:28px}.bmore>b{display:block;font-size:16px;margin-bottom:12px}
+.bother{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #F2F4F7;padding:12px 0;cursor:pointer}
+.bother:hover b{color:var(--p);text-decoration:underline}
+.bthumb{width:72px;height:52px;border-radius:8px;flex:none}
+.bother small{display:block;font-size:12px;color:#888}.bother b{display:block;font-size:15px;color:#222;line-height:1.5}
+@media (max-width:900px){.blog{padding:28px 20px}.btitle{font-size:26px}}
 </style>
 </head>
 <body>
@@ -605,8 +640,8 @@ function calcHTML(){
     <div style="font-size:14px;font-weight:700;color:var(--p);letter-spacing:1px;margin-bottom:6px">탄소 감축 계산기</div>
     <h3 style="margin:0 0 18px;font-size:24px;font-weight:900">내 차를 바꾸면 1년에 탄소가 얼마나 줄까?</h3>
     <div style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:12px">
-      <label>연간 주행거리 (km)<input type="number" min="0" value="${S.km}" onchange="S.km=this.value;render()"></label>
-      <label>현재 휘발유차 연비 (km/L)<input type="number" min="1" step="0.5" value="${S.eff}" onchange="S.eff=this.value;render()"></label>
+      <label>연간 주행거리 (km)<input type="number" min="0" value="${S.km}" onchange="S.km=this.value;setTimeout(render)"></label>
+      <label>현재 휘발유차 연비 (km/L)<input type="number" min="1" step="0.5" value="${S.eff}" onchange="S.eff=this.value;setTimeout(render)"></label>
     </div>
     ${bar(gas,"#7C8DA0","휘발유차","현재 차량")}${bar(ev,"var(--p)","전기차","국내 전력 평균 가정")}${bar(h2,"var(--pl)","수소차","그레이 수소 가정")}
     <div class="msg">${gas > 0 ? `전기차로 바꾸면 연간 약 ${fmt(gas - ev)}kg, 수소차(그레이 수소)로 바꾸면 약 ${fmt(gas - h2)}kg의 이산화탄소를 줄일 수 있습니다. 전기차 기준 감축량은 30년생 소나무 약 ${fmt((gas - ev) / 6.6)}그루가 1년간 흡수하는 양과 비슷합니다.` : "주행거리를 입력해 주세요."}</div>
@@ -756,8 +791,57 @@ function progTasksHTML(){
     <p class="hint">회색 막대는 계획 기간, 파란 선은 실적 공정률만큼의 진행 구간, 빨간 점선은 기준일입니다. 칸은 10일 단위(10·20·30일)입니다.</p>`;
 }
 
+/* ═════ 돋보기: 블로그 글 형식 ═════ */
+const POSTS = {
+  policy: {cat: "탄소중립 정책", title: "국내외 탄소중립 정책, 한눈에 정리해 봤어요",
+           lead: "2050 탄소중립 선언부터 2035 감축목표, 그리고 EU·일본·중국·미국의 최근 흐름까지. 꼭 알아둘 국내외 정책을 시간 순서로 정리했습니다.",
+           tags: ["탄소중립", "NDC", "탄소중립기본법", "파리협정", "CBAM"], c1: "#0C4A6E", c2: "#0EA5E9"},
+  energy: {cat: "에너지 전환", title: "분산에너지, 우리 동네에서 만들고 바로 쓰는 전기",
+           lead: "멀리서 끌어오는 전기 대신 가까이에서 만들어 쓰는 분산에너지. 개념부터 특별법, 분산특구, 2026년 최신 동향까지 차근차근 알아봅니다.",
+           tags: ["분산에너지", "분산특구", "지산지소", "마이크로그리드", "재생에너지"], c1: "#14532D", c2: "#22C55E"},
+  faq:    {cat: "생활 속 탄소중립", title: "탄소중립 궁금증 Q&A, 내 차를 바꾸면 탄소가 얼마나 줄까?",
+           lead: "전기차·수소차로 바꾸면 얼마나 줄어들까? 나무 한 그루는 탄소를 얼마나 흡수할까? 계산기로 직접 확인해 보고 자주 묻는 질문도 함께 살펴보세요.",
+           tags: ["탄소계산기", "전기차", "수소차", "생활속실천"], c1: "#7C2D12", c2: "#F59E0B"}
+};
+const POST_DATE = "2026. 12. 3.";
+function blogBody(txt){
+  const lines = (txt || "").split("\n");
+  let html = "", list = [];
+  const flush = () => { if (list.length) { html += `<ul>${list.map(l => `<li>${l}</li>`).join("")}</ul>`; list = []; } };
+  lines.forEach(l => { if (l.trim().startsWith("•")) list.push(l.trim().slice(1).trim()); else { flush(); if (l.trim()) html += `<p>${l}</p>`; } });
+  flush(); return html;
+}
+function blogHTML(sub){
+  const P = POSTS[sub], rows = D.filter(r => r.m === "look" && r.s === sub);
+  const mins = Math.max(1, Math.round(rows.reduce((x, r) => x + r.h.length + r.p.length, 0) / 500));
+  const toc = rows.map((r, i) => `<li><a href="#sec${i}" onclick="document.getElementById('sec${i}').scrollIntoView({behavior:'smooth'});return false;">${r.h}</a></li>`).join("");
+  const secs = rows.map((r, i) => `
+    <section class="bsec" id="sec${i}">
+      <div class="bkick">${r.tag}</div>
+      <h2>${sub === "faq" ? "Q. " : ""}${r.h}</h2>
+      ${sub === "faq" ? `<div class="bans"><b>A.</b><div>${blogBody(r.p)}</div></div>` : blogBody(r.p)}
+    </section>${i < rows.length - 1 ? `<div class="bdiv" aria-hidden="true"><span></span><span></span><span></span></div>` : ""}`).join("");
+  const others = Object.keys(POSTS).filter(k => k !== sub).map(k => `
+    <button class="bother" onclick="go('look','${k}')"><span class="bthumb" style="background:linear-gradient(135deg,${POSTS[k].c1},${POSTS[k].c2})"></span>
+      <span><small>${POSTS[k].cat}</small><b>${POSTS[k].title}</b></span></button>`).join("");
+  return `<article class="blog">
+    <div class="bcat">${P.cat}</div>
+    <h1 class="btitle">${P.title}</h1>
+    <div class="bauthor"><span class="bava" aria-hidden="true"></span><span><b>탄소중립도시 지원기구</b><small>${POST_DATE} · 읽는 데 약 ${mins}분</small></span></div>
+    <div class="bcover" style="background:linear-gradient(135deg,${P.c1},${P.c2})"><span>${P.cat}</span><b>${P.title}</b></div>
+    <p class="blead">${P.lead}</p>
+    <div class="btoc"><b>이 글의 목차</b><ol>${toc}</ol></div>
+    ${sub === "faq" ? `<div class="bcalc">${calcHTML()}</div>` : ""}
+    ${secs}
+    <div class="btags">${P.tags.map(t => `<span>#${t}</span>`).join("")}</div>
+    <div class="bfoot"><span>이 글이 도움이 되었나요?</span><button class="blike" onclick="this.classList.toggle('on')">공감</button></div>
+    <div class="bmore"><b>다른 글 보기</b>${others}</div>
+  </article>`;
+}
+
 function contentHTML(){
   const k = S.m + ":" + S.s;
+  if (S.m === "look") return blogHTML(S.s);
   if (k === "law:act") return `<div class="sec">기후위기 대응을 위한 탄소중립·녹색성장 기본법</div>${list("law","act")}
     <div class="sec">시행령</div>${list("law","decree")}`;
   if (k === "prog:status") return progStatusHTML();
