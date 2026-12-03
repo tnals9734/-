@@ -307,6 +307,28 @@ table.ptable{width:100%;border-collapse:collapse;font-size:14px;min-width:980px}
 .gbar{position:absolute;top:3px;height:16px;background:var(--t2);border-radius:5px;overflow:hidden}
 .gfill{height:100%;background:var(--acc2)}.gfill.warn{background:#F79009}.gfill.bad{background:#F04438}.gfill.done{background:var(--p)}
 .gnow{position:absolute;top:-3px;bottom:-3px;width:2px;background:#98A2B3}
+/* ───── 세부 공정표 (공정보고표 형식) ───── */
+.gtitle{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;font-size:18px}
+.gtitle span{color:#475467;font-size:15px}
+.glegend{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13px}
+.glegend i{display:inline-block;margin-left:10px}
+.lg1{width:28px;height:12px;background:#D9D9D9}.lg2{width:28px;height:3px;background:#1D4ED8}.lg3{width:0;height:14px;border-left:2px dashed #E11D48}
+.gwrap{padding:0;overflow-x:auto}
+.gtable{border-collapse:collapse;table-layout:fixed;width:100%;min-width:1000px;font-size:13px}
+.gtable th{overflow:hidden;background:#F2F4F7;color:#344054;font-weight:700;border:1px solid #D0D5DD;padding:6px 4px;text-align:center;white-space:nowrap}
+.gtable th.gd{font-size:10px;font-weight:600;padding:4px 0;letter-spacing:-.5px}
+.gtable td{border:1px solid #D0D5DD;padding:8px;vertical-align:middle;background:#fff}
+.gtable .gp{text-align:center;font-weight:700;background:#F9FAFB;line-height:1.5}
+.gtable .gn{font-weight:700;line-height:1.5}
+.gtable .gc{color:#475467;font-size:12px;line-height:1.55}
+.gnote{display:block;color:#B54708;margin-top:4px}
+.gtable .gr{text-align:center;white-space:nowrap}
+.gtable .gr b{display:block;font-size:15px}.gtable .gr small{display:block;color:#667085;font-size:11px;margin:1px 0 5px}
+.gtable .gcell{padding:0;position:relative}
+.garea{position:relative;height:100%;min-height:62px;background-image:linear-gradient(to right,#E4E7EC 1px,transparent 1px);background-size:calc(100% / var(--n)) 100%}
+.gplan{position:absolute;top:50%;height:18px;transform:translateY(-50%);background:#D9D9D9}
+.gact{position:absolute;top:50%;height:3px;transform:translateY(-50%);background:#1D4ED8;border-radius:2px}
+.gtoday{position:absolute;top:0;bottom:0;border-left:2px dashed #E11D48;opacity:.8}
 </style>
 </head>
 <body>
@@ -672,27 +694,59 @@ function progStatusHTML(){
 
 function progTasksHTML(){
   const now = dd(PROG.date), {s, e} = span();
-  const P = (d) => clamp((d - s) / (e - s) * 100);
-  const months = []; let d = new Date(s.getFullYear(), s.getMonth(), 1);
-  while (d <= e) { months.push(new Date(d)); d = new Date(d.getFullYear(), d.getMonth() + 1, 1); }
-  const head = months.map(m => `<span style="left:${P(m < s ? s : m)}%">${String(m.getFullYear()).slice(2)}.${m.getMonth() + 1}</span>`).join("");
-  const rows = PROG.tasks.map(t => {
-    const p = planPct(t, now), j = judge(p, t.actual), a = P(dd(t.start)), b = P(dd(t.end));
+  /* 10일 단위 칸(1~10일, 11~20일, 21~말일) 만들기 */
+  const slots = []; let y = s.getFullYear(), m = s.getMonth(), k = s.getDate() <= 10 ? 0 : s.getDate() <= 20 ? 1 : 2;
+  while (true) {
+    const last = new Date(y, m + 1, 0).getDate();
+    const a = new Date(y, m, k * 10 + 1), b = k < 2 ? new Date(y, m, k * 10 + 11) : new Date(y, m, last + 1);
+    slots.push({a, b, y, m, label: (k + 1) * 10});
+    if (b > e) break;
+    k++; if (k > 2) { k = 0; m++; if (m > 11) { m = 0; y++; } }
+  }
+  const N = slots.length;
+  const pos = (d) => {                       // 날짜 → 가로 위치(%)
+    if (d <= slots[0].a) return 0;
+    for (let i = 0; i < N; i++) { const t = slots[i]; if (d < t.b) return (i + (d - t.a) / (t.b - t.a)) / N * 100; }
+    return 100;
+  };
+  const nextDay = (x) => new Date(dd(x).getTime() + 86400000);
+  /* 머리글: 연도 / 월 / 일 */
+  const grp = (key) => { const out = []; slots.forEach(t => { const kk = key(t); if (out.length && out[out.length - 1].k === kk) out[out.length - 1].n++; else out.push({k: kk, n: 1, t}); }); return out; };
+  const years = grp(t => t.y).map(g => `<th colspan="${g.n}" class="gh">${g.k}년</th>`).join("");
+  const mons = grp(t => t.y * 100 + t.m).map(g => `<th colspan="${g.n}" class="gh" title="${g.t.m + 1}월">${g.n > 1 ? String(g.t.m + 1).padStart(2, "0") + "월" : g.t.m + 1}</th>`).join("");
+  const days = slots.map(t => `<th class="gd">${t.label}</th>`).join("");
+  /* 본문: 장(단계)별로 묶기 */
+  const groups = []; PROG.tasks.forEach(t => { if (groups.length && groups[groups.length - 1].p === t.phase) groups[groups.length - 1].list.push(t); else groups.push({p: t.phase, list: [t]}); });
+  const nowX = pos(now);
+  const body = groups.map(g => g.list.map((t, i) => {
+    const p = planPct(t, now), j = judge(p, t.actual);
+    const a = pos(dd(t.start)), b = pos(nextDay(t.end)), aw = (b - a) * clamp(t.actual) / 100;
     return `<tr>
-      <td class="tn"><b>${t.name}</b>${t.desc ? `<small class="tdesc">${t.desc}</small>` : ""}<small>${t.phase ? t.phase + " · " : ""}${t.start.replace(/-/g, ".")} ~ ${t.end.replace(/-/g, ".")}</small>${t.note ? `<small class="tnote">${t.note}</small>` : ""}</td>
-      <td class="num">${f1(t.w / WSUM * 100)}%</td>
-      <td class="num">${f1(p)}%</td>
-      <td class="num"><b>${f1(t.actual)}%</b></td>
-      <td><span class="badge ${j[1]}">${j[0]}</span></td>
-      <td class="gt"><div class="gtrack"><div class="gbar" style="left:${a}%;width:${Math.max(b - a, 1)}%"><div class="gfill ${j[1]}" style="width:${clamp(t.actual)}%"></div></div><div class="gnow" style="left:${P(now)}%"></div></div></td>
+      ${i === 0 ? `<td class="gp" rowspan="${g.list.length}">${(g.p || "").replace(" ", "<br>")}</td>` : ""}
+      <td class="gn">${t.name}</td>
+      <td class="gc">${t.desc || ""}${t.note ? `<span class="gnote">${t.note}</span>` : ""}</td>
+      <td class="gr"><b>${f1(t.actual)}%</b><small>계획 ${f1(p)}%</small><span class="badge ${j[1]}">${j[0]}</span></td>
+      <td colspan="${N}" class="gcell"><div class="garea" style="--n:${N}">
+        <div class="gplan" style="left:${a}%;width:${Math.max(b - a, .5)}%"></div>
+        ${aw > 0 ? `<div class="gact" style="left:${a}%;width:${aw}%"></div>` : ""}
+        <div class="gtoday" style="left:${nowX}%"></div>
+      </div></td>
     </tr>`;
-  }).join("");
-  return sampleNote() + `<div class="dcard" style="padding:0;overflow:auto">
-    <table class="ptable">
-      <thead><tr><th>세부 공정</th><th class="num">가중치</th><th class="num">계획</th><th class="num">실적</th><th>상태</th><th class="gt"><div class="gmon">${head}</div></th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table></div>
-    <div class="legend" style="margin-top:12px"><span><i class="k3"></i>공정 기간</span><span><i class="k2"></i>실적 진행</span><span><i class="k4"></i>기준일 (${PROG.date})</span></div>`;
+  }).join("")).join("");
+  return sampleNote() + `
+    <div class="gtitle"><b>■ 용역 예정공정 대비 과업 추진현황</b><span>(기준일 ${PROG.date.replace(/-/g, ".")})</span>
+      <span class="glegend"><i class="lg1"></i>계획<i class="lg2"></i>실적<i class="lg3"></i>기준일</span></div>
+    <div class="dcard gwrap">
+      <table class="gtable" style="--slot:28px">
+        <colgroup><col style="width:72px"><col style="width:158px"><col style="width:210px"><col style="width:78px">${slots.map(() => `<col>`).join("")}</colgroup>
+        <thead>
+          <tr><th rowspan="4" colspan="2">구 분</th><th rowspan="4">내 용</th><th rowspan="4">공정률</th><th colspan="${N}" class="gh">추진계획 및 현황</th></tr>
+          <tr>${years}</tr><tr>${mons}</tr><tr>${days}</tr>
+        </thead>
+        <tbody>${body}</tbody>
+      </table>
+    </div>
+    <p class="hint">회색 막대는 계획 기간, 파란 선은 실적 공정률만큼의 진행 구간, 빨간 점선은 기준일입니다. 칸은 10일 단위(10·20·30일)입니다.</p>`;
 }
 
 function contentHTML(){
