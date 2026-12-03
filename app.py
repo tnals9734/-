@@ -144,6 +144,8 @@ table.it td{padding:10px 14px;border-bottom:1px solid #DCE4EC;line-height:1.7;co
 .dl:hover{background:#0B7BC9}
 .mapbox{flex:0 1 440px;min-width:280px}
 .kmap{width:100%;height:auto;display:block}
+.mapbox.wide{flex:1 1 480px}
+.gmap{width:100%;height:600px;border:1px solid #DCE4EC;border-radius:6px;background:#E8EEF4}
 .kmap .land{fill:#DCEBF7;stroke:#7FA6CC;stroke-width:1.5;stroke-linejoin:round}
 .pin{cursor:pointer;outline:none}
 .pin .dotc{fill:rgba(0,83,154,.75);stroke:#fff;stroke-width:3}
@@ -154,6 +156,15 @@ table.it td{padding:10px 14px;border-bottom:1px solid #DCE4EC;line-height:1.7;co
 .pin.on .lab{fill:#F08A00;stroke:#F08A00}
 .pin.on text{fill:#fff}
 .cimg{width:100%;height:auto;border:1px solid #DCE4EC;border-radius:6px;display:block;margin-top:4px}
+.mins{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.min{display:flex;flex-direction:column;gap:10px;background:#fff;border:1px solid #DCE4EC;border-top:3px solid #00539A;border-radius:6px;padding:28px;color:#13263A !important;transition:box-shadow .15s,transform .15s}
+.min:hover{box-shadow:0 10px 24px rgba(19,38,58,.12);transform:translateY(-2px)}
+.mtop{display:flex;align-items:center;justify-content:space-between}
+.mname{font-size:22px;font-weight:900;color:#13263A}
+.marr{width:36px;height:36px;border-radius:50%;background:#EEF5FB;color:#00539A;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700}
+.min:hover .marr{background:#00539A;color:#fff}
+.min p{margin:0;font-size:15px;line-height:1.7;color:#4A6076}
+.murl{font-size:14px;font-weight:700;color:#00539A}
 .empty{padding:28px;border:1px dashed #9FB4C9;border-radius:8px;font-size:16px;color:#4A6076;background:#fff}
 
 /* 자료실 */
@@ -360,7 +371,15 @@ function rowHTML(r, withGo){
 const list = (m, s) => `<div class="panel">${D.filter(r => r.m === m && r.s === s).map(r => rowHTML(r)).join("")}</div>`;
 
 function homeHTML(){
-  return `<div class="sec">국가 탄소중립도시 지원기구</div>${list("org","about")}`;
+  const MINISTRIES = [
+    ["기후에너지환경부", "탄소중립·기후·에너지 정책 총괄, 탄소중립도시 공동 지정", "https://www.me.go.kr", "www.me.go.kr"],
+    ["국토교통부", "국토·도시계획 정책, 탄소중립도시 공동 지정", "https://www.molit.go.kr", "www.molit.go.kr"],
+    ["산업통상부", "산업·통상 정책, 산업 부문 탄소중립 전환", "https://www.motir.go.kr", "www.motir.go.kr"]
+  ];
+  return `<div class="sec">관련 정부부처</div>
+    <div class="mins">${MINISTRIES.map(m => `<a class="min" href="${m[2]}" target="_blank" rel="noopener">
+      <div class="mtop"><span class="mname">${m[0]}</span><span class="marr" aria-hidden="true">↗</span></div>
+      <p>${m[1]}</p><span class="murl">${m[3]}</span></a>`).join("")}</div>`;
 }
 
 function timelineHTML(){
@@ -396,17 +415,61 @@ function mapSVG(){
   return `<svg viewBox="0 0 440 610" class="kmap" role="img" aria-label="대한민국 지도: 탄소중립 선도도시 위치">
     <polygon points="${poly(KOREA)}" class="land"/><polygon points="${poly(JEJU)}" class="land"/>${pins}</svg>`;
 }
-function pickCity(id){ S.city = S.city === id ? "" : id; render(); }
+/* ───── 구글 지도 (API 키가 있을 때) ───── */
+const GKEY = "__GKEY__";
+let gmap = null, gmarkers = {};
+function pinIcon(on){
+  return {path: google.maps.SymbolPath.CIRCLE, scale: on ? 11 : 9, fillColor: on ? "#F08A00" : "#00539A",
+          fillOpacity: 1, strokeColor: "#fff", strokeWeight: 3, labelOrigin: new google.maps.Point(0, -2.4)};
+}
+function pinLabel(name, on){ return {text: name, color: on ? "#C46A00" : "#00539A", fontWeight: "700", fontSize: "14px"}; }
+window.gm_authFailure = function(){
+  const el = document.getElementById("gmap");
+  if (el) el.innerHTML = '<div class="empty" style="margin:20px">구글 지도를 불러오지 못했습니다. API 키 설정을 확인해 주세요.</div>';
+};
+window.initMap = function(){
+  const el = document.getElementById("gmap");
+  if (!el || !window.google) return;
+  gmap = new google.maps.Map(el, {center: {lat: 35.8, lng: 127.7}, zoom: 7, mapTypeControl: false, streetViewControl: false, fullscreenControl: true});
+  gmarkers = {};
+  CITIES.forEach(c => {
+    const p = PIN[c.id], on = S.city === c.id;
+    const m = new google.maps.Marker({position: {lat: p[0], lng: p[1]}, map: gmap, title: c.name, icon: pinIcon(on), label: pinLabel(c.name, on)});
+    m.addListener("click", () => pickCity(c.id));
+    gmarkers[c.id] = m;
+  });
+};
+function loadGoogle(){
+  if (window.google && window.google.maps) { initMap(); return; }
+  if (document.getElementById("gscript")) return;
+  const sc = document.createElement("script");
+  sc.id = "gscript"; sc.async = true;
+  sc.src = "https://maps.googleapis.com/maps/api/js?key=" + encodeURIComponent(GKEY) + "&callback=initMap&language=ko&region=KR";
+  sc.onerror = window.gm_authFailure;
+  document.head.appendChild(sc);
+}
 
-function pilotHTML(){
+function pickCity(id){
+  S.city = S.city === id ? "" : id;
+  const info = document.getElementById("cityinfo");
+  if (gmap && info && document.getElementById("gmap")) {
+    info.innerHTML = cityDetail();
+    CITIES.forEach(c => { const on = S.city === c.id, m = gmarkers[c.id]; if (m) { m.setIcon(pinIcon(on)); m.setLabel(pinLabel(c.name, on)); } });
+  } else render();
+}
+
+function cityDetail(){
   const c = CITIES.find(x => x.id === S.city);
-  const detail = c ? `<h3>${c.name}</h3><div class="lbl">비전</div><div class="vision">${c.vision}</div>
+  return c ? `<h3>${c.name}</h3><div class="lbl">비전</div><div class="vision">${c.vision}</div>
       <table class="it">${c.items.map(i => `<tr><th>${i[0]}</th><td>${i[1]}</td></tr>`).join("")}</table>
       ${c.img ? `<img class="cimg" src="${c.img}" alt="${c.name} 선도도시 구상도">` : ""}`
     : `<div class="empty">지도에서 지자체(노원구, 당진, 보령, 구미, 제주)를 눌러 확인해 보세요.</div>`;
+}
+function pilotHTML(){
+  const map = GKEY ? `<div id="gmap" class="gmap"></div>` : mapSVG();
   return list("city","pilot") +
-    `<div class="sec">선도도시 지도</div>
-    <div class="city"><div class="mapbox">${mapSVG()}</div><div class="info">${detail}</div></div>`;
+    `<div class="sec">탄소중립 선도도시</div>
+    <div class="city"><div class="mapbox ${GKEY ? "wide" : ""}">${map}</div><div class="info" id="cityinfo">${cityDetail()}</div></div>`;
 }
 
 function calcHTML(){
@@ -478,6 +541,8 @@ function render(){
       ${contentHTML()}
     </section>
   </div>`;
+  gmap = null;
+  if (GKEY && document.getElementById("gmap")) loadGoogle();
 }
 render();
 </script>
@@ -485,8 +550,15 @@ render();
 </html>
 """
 
+# 구글 지도 API 키: 스트림릿 Settings › Secrets 에 GOOGLE_MAPS_API_KEY 로 저장
+try:
+    GOOGLE_KEY = st.secrets.get("GOOGLE_MAPS_API_KEY", "")
+except Exception:
+    GOOGLE_KEY = ""
+
 page = (
-    PAGE.replace("__IMG_NOWON__", image_data("노원.jpg"))
+    PAGE.replace("__GKEY__", GOOGLE_KEY)
+    .replace("__IMG_NOWON__", image_data("노원.jpg"))
     .replace("__IMG_DANGJIN__", image_data("당진.jpg"))
 )
 
