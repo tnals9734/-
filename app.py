@@ -611,7 +611,7 @@ render();
 try:
     GOOGLE_KEY = st.secrets.get("GOOGLE_MAPS_API_KEY", "")
 except Exception:
-    GOOGLE_KEY = ""
+    GOOGLE_KEY = "AIzaSyAdZTHbCp_t5yGFpOntu2oK7usRPh6lflc"
 
 page = (
     PAGE.replace("__GKEY__", GOOGLE_KEY)
