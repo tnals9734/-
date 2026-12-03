@@ -32,17 +32,6 @@ THEME_CSS = ";".join(
     f"--{k}:{v}" for k, v in zip(["p", "pd", "pm", "pm2", "pl", "acc", "t1", "t2", "bg", "eb", "hl", "acc2"], _t)
 )
 
-# 스트림릿 기본 여백·메뉴 숨기기 → 화면 꽉 채우기
-st.markdown(
-    """
-    <style>
-    #MainMenu, footer, header, [data-testid="stToolbar"] {display: none !important;}
-    .block-container {padding: 0 !important; max-width: 100% !important;}
-    iframe {border: 0; display: block;}
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
 
 
 def image_data(name):
@@ -283,6 +272,11 @@ footer{margin:0;padding:24px 0 30px;border-top:1px solid #EAECF0;color:#667085}
   .mainwrap{padding:24px 18px 0}.kpis{grid-template-columns:repeat(2,1fr)}.dash{grid-template-columns:1fr}
 }
 /* ───── 공정관리 ───── */
+.ptools{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:-6px 0 16px;flex-wrap:wrap}
+.editbtn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 20px;border-radius:12px;background:var(--pd);color:#fff !important;font-size:15px;font-weight:700}
+.editbtn:before{content:"";width:14px;height:14px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E") center/contain no-repeat}
+.editbtn:hover{background:var(--p)}
+.ptable .tn small.tdesc{color:#475467;font-size:12px;line-height:1.5;margin:3px 0 4px;max-width:420px}
 .notice{background:#FFFAEB;border:1px solid #FEDF89;color:#93370D;border-radius:12px;padding:12px 16px;font-size:14px;margin-bottom:16px}
 .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:700;white-space:nowrap}
 .badge.ok{background:#ECFDF3;color:#067647}.badge.warn{background:#FFFAEB;color:#B54708}.badge.bad{background:#FEF3F2;color:#B42318}.badge.done{background:var(--t2);color:var(--p)}
@@ -597,8 +591,10 @@ const PINFO = [
   ["용역명", "탄소중립 선도도시(구미) 기본계획 수립 용역"],
   ["계약", "2026.4.27 위탁용역 계약 (기후부 ↔ K-water, 2.9억원)"],
   ["용역기간", "2026.7.13 착수 ~ 2027.5.8"],
-  ["기준일", PROG.date]
+  ["기준일", PROG.date + " (공정보고 기준)"]
 ];
+const WSUM = PROG.tasks.reduce((x, t) => x + t.w, 0) || 1;
+const editBtn = () => `<div class="ptools"><span class="hint" style="margin:0">기준일 ${PROG.date} 공정보고 기준</span><a class="editbtn" href="${PROG.edit}" target="_blank" rel="noopener">공정표 수정</a></div>`;
 const dd = (x) => new Date(x + "T00:00:00");
 const clamp = (v) => Math.max(0, Math.min(100, v));
 function planPct(t, d){ const a = dd(t.start), b = dd(t.end); if (d <= a) return 0; if (d >= b) return 100; return (d - a) / (b - a) * 100; }
@@ -619,7 +615,7 @@ const f1 = (v) => (Math.round(v * 10) / 10).toFixed(1);
 const ymd = (d) => `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
 
 function sampleNote(){
-  return PROG.sample ? `<div class="notice">지금은 <b>예시 데이터</b>로 보여주고 있습니다. 깃허브에 <b>구미_공정표.csv</b>를 올리면 실제 공정표로 바뀝니다.</div>` : "";
+  return editBtn() + (PROG.sample ? `<div class="notice">지금은 <b>예시 데이터</b>로 보여주고 있습니다. 깃허브에 <b>구미_공정표.csv</b>를 올리면 실제 공정표로 바뀝니다.</div>` : "");
 }
 
 function sCurveSVG(){
@@ -683,8 +679,8 @@ function progTasksHTML(){
   const rows = PROG.tasks.map(t => {
     const p = planPct(t, now), j = judge(p, t.actual), a = P(dd(t.start)), b = P(dd(t.end));
     return `<tr>
-      <td class="tn"><b>${t.name}</b><small>${t.phase ? t.phase + " · " : ""}${t.start.replace(/-/g, ".")} ~ ${t.end.replace(/-/g, ".")}</small>${t.note ? `<small class="tnote">${t.note}</small>` : ""}</td>
-      <td class="num">${t.w}%</td>
+      <td class="tn"><b>${t.name}</b>${t.desc ? `<small class="tdesc">${t.desc}</small>` : ""}<small>${t.phase ? t.phase + " · " : ""}${t.start.replace(/-/g, ".")} ~ ${t.end.replace(/-/g, ".")}</small>${t.note ? `<small class="tnote">${t.note}</small>` : ""}</td>
+      <td class="num">${f1(t.w / WSUM * 100)}%</td>
       <td class="num">${f1(p)}%</td>
       <td class="num"><b>${f1(t.actual)}%</b></td>
       <td><span class="badge ${j[1]}">${j[0]}</span></td>
@@ -764,23 +760,39 @@ except Exception:
 
 # ═════════════════════════════════════════════
 # 용역 공정관리 데이터 (구미 선도도시 기본계획 용역)
-#  - 구미_공정표.csv  : 단계,세부공정,시작일,종료일,가중치,실적공정률,비고
-#  - 구미_공정실적.csv: 기준일,실적공정률   (월별 누적 실적, 없어도 됨)
-#  - 파일이 없으면 아래 예시 데이터로 보여줍니다.
+#  - 구미_공정표.csv   : 단계,세부공정,내용,시작일,종료일,가중치,실적공정률,비고
+#  - 구미_공정설정.csv : 항목,값   (기준일)
+#  - 구미_공정실적.csv : 기준일,실적공정률   (월별 누적 실적, 없어도 됨)
+#  - 파일이 없으면 아래 기본값(’26.11.10. 공정보고표 기준)을 사용합니다.
+#  - 화면의 [공정표 수정] 버튼으로 들어가 표에서 직접 고칠 수 있습니다.
 # ═════════════════════════════════════════════
-REPORT_DATE = ""   # 기준일. 비워두면 오늘 날짜. 예: "2026-11-30"
+APP_URL = "https://r8cpzw67qqn5lf2ts35yxr.streamlit.app"   # 내 스트림릿 앱 주소
+GITHUB_REPO = "tnals9734/-"                               # 저장할 깃허브 저장소
+GITHUB_BRANCH = "main"
 
-SAMPLE_TASKS = [
-    ["착수", "착수 및 과업수행계획 수립", "2026-07-13", "2026-08-14", 5, 100, ""],
-    ["현황분석", "현황조사 및 온실가스 배출 분석", "2026-07-27", "2026-10-16", 15, 100, ""],
-    ["현황분석", "지자체 제안사업 분석", "2026-09-01", "2026-11-27", 15, 85, "관계기관 자료 회신 지연"],
-    ["계획수립", "감축 목표 및 추진전략 수립", "2026-10-15", "2027-01-15", 15, 40, ""],
-    ["계획수립", "세부 사업계획 및 사업비 산정", "2026-12-01", "2027-03-12", 20, 0, ""],
-    ["계획수립", "재원조달 및 연계방안 수립", "2027-01-15", "2027-03-31", 10, 0, ""],
-    ["협의", "자문회의·보고회 및 관계기관 협의", "2026-08-17", "2027-04-23", 10, 35, ""],
-    ["완료", "최종보고서 작성 및 납품", "2027-03-15", "2027-05-08", 10, 0, ""],
+TASK_FILE, SET_FILE, HIST_FILE = "구미_공정표.csv", "구미_공정설정.csv", "구미_공정실적.csv"
+TASK_COLS = ["단계", "세부공정", "내용", "시작일", "종료일", "가중치", "실적공정률", "비고"]
+
+DEFAULT_DATE = "2026-11-10"
+DEFAULT_TASKS = [
+    ["제1장 계획의 개요", "1.1 기본계획 수립의 배경 및 목적", "배경 및 목적 / 추진체계", "2026-07-13", "2026-07-31", 1, 100, ""],
+    ["제1장 계획의 개요", "1.2 기본계획 수립 범위", "공간적, 시간적, 내용적 범위", "2026-07-13", "2026-07-31", 1, 100, ""],
+    ["제2장 현황조사 및 분석", "2.1 관련 법·제도, 정책 및 계획", "관련 법·제도 현황 / 국내·외 탄소중립 정책 동향 / 탄소중립 관련 계획 현황 / 탄소중립 녹색성장 기본계획과의 정합성", "2026-08-01", "2026-09-30", 1, 100, ""],
+    ["제2장 현황조사 및 분석", "2.2 국내·외 탄소중립 관련 동향 및 사례", "국내·외 동향 및 사례", "2026-08-01", "2026-09-30", 1, 100, ""],
+    ["제2장 현황조사 및 분석", "2.3 구미시 여건 특성 분석", "인문·사회·경제적 특성 및 공간현황 분석 / 행정·조직·재정 여건 조사 및 분석", "2026-09-01", "2026-10-31", 1, 33, ""],
+    ["제2장 현황조사 및 분석", "2.4 온실가스 배출현황 및 특성", "구미시 온실가스 배출현황 및 특성 분석 / 사업대상지·부문별 배출량 및 감축량 산정체계 / 생태·사회 경계 수준 진단", "2026-09-01", "2026-10-31", 1, 17, ""],
+    ["제2장 현황조사 및 분석", "2.5 종합분석", "현황 종합분석 / SWOT·PESTEL 분석 / 녹색성장 기본계획 7개 배출 구조 / 사업대상지 배출특성 및 감축여건 종합분석", "2026-09-01", "2026-10-31", 1, 17, ""],
+    ["제3장 기본계획 수립", "3.1 기본구상(안)", "선도도시 비전 및 추진전략 / 도시공간 유형별 특성분석 / 부문별 인벤토리 저감방안 / 핵심기술 및 사업화 모델 / 구미형 산업도시 탄소중립 모델", "2026-10-01", "2026-11-30", 1, 17, ""],
+    ["제3장 기본계획 수립", "3.3 구미시 공모제안 사업 검토", "공모 개요 / 사업목표 및 중점 추진전략 / 기존 제안사업 추진현황 및 감축효과 재검토 / 제외·조정사업 검토 및 신규사업 발굴", "2026-09-01", "2026-10-31", 1, 100, ""],
+    ["제3장 기본계획 수립", "3.4 선도도시 로드맵 반영 신규사업 결정검토", "신규사업 우선순위 선정 방향·평가기준·평가결과 / 기술·재무 개략타당성 및 사업화 가능성 검토", "2026-10-01", "2026-12-10", 1, 43, ""],
+    ["제3장 기본계획 수립", "3.5 탄소중립 선도도시 공통사업", "추진배경 / 공통사업 개요 및 구미시 추진계획 / 탄소중립산단 대표모델 구축사업과의 차별화·연계방안 검토", "2026-11-01", "2026-12-31", 1, 0, ""],
+    ["제3장 기본계획 수립", "3.6 탄소중립 선도도시 기본계획 총괄표", "공모 제안서 및 기본계획 비교 / 부문별 사업 총괄표 / 기대효과 / 신규사업 총괄표 / 사업별 감축량·실적 및 중복계상 검토", "2026-10-01", "2026-12-31", 1, 33, ""],
+    ["제3장 기본계획 수립", "3.7 온실가스 감축 부문별 세부사업 계획", "7개 부문 세부 사업계획 / 산단–배후주거 연계 및 시민·기업 참여형 사업계획 구체화", "2026-10-01", "2026-12-31", 1, 11, ""],
+    ["제4장 시행전략 수립", "4.1 사업 실행 로드맵", "사업추진 로드맵 작성 / 사업간 연계효과 분석 / 산단–도시 연계사업 추진체계 및 단계별 실행방안", "2026-12-11", "2027-02-28", 1, 0, ""],
+    ["제4장 시행전략 수립", "4.2 재원조달 및 투자계획", "중장기 추진계획 / 사업 우선순위 및 추진방식 / 중장기 사업비·연차별 투자계획 / 민간참여 및 재원조달 방안", "2026-12-11", "2027-02-28", 1, 0, ""],
+    ["제4장 시행전략 수립", "4.3 성과관리 및 확산방안", "성과지표(KPIs) 수립 / PMS 기반 사업관리방안 / 포털 구축방안 / MRV 기반 감축실적 검증 및 연계효과 정량화", "2027-02-01", "2027-03-31", 1, 0, ""],
+    ["제5장 종합결론", "5.1 종합결론", "기본구상 종합 평가 / 기본계획 및 핵심사업 구성의 종합적 성과 / 시행전략 및 실행체계의 완성도 / 종합 결론", "2027-02-01", "2027-05-08", 1, 0, ""],
 ]
-SAMPLE_HIST = [["2026-07-31", 1.5], ["2026-08-31", 8.0], ["2026-09-30", 17.5], ["2026-10-31", 29.0], ["2026-11-30", 40.5]]
 
 
 def read_csv(name):
@@ -788,6 +800,7 @@ def read_csv(name):
     if not p.exists():
         return None
     raw = p.read_bytes()
+    text = ""
     for enc in ("utf-8-sig", "cp949"):
         try:
             text = raw.decode(enc)
@@ -795,6 +808,8 @@ def read_csv(name):
         except UnicodeDecodeError:
             continue
     rows = [r for r in csv.reader(io.StringIO(text)) if any(c.strip() for c in r)]
+    if rows and name == TASK_FILE and "내용" not in [c.strip() for c in rows[0]]:
+        rows = [r[:2] + [""] + r[2:] for r in rows]   # 예전 양식(내용 칸 없음)도 읽기
     return rows[1:]  # 첫 줄(제목줄) 제외
 
 
@@ -806,22 +821,178 @@ def num(x):
 
 
 def day(x):
-    return str(x).strip().replace(".", "-").replace("/", "-")
+    return str(x).strip().replace(".", "-").replace("/", "-")[:10]
 
 
-rows = read_csv("구미_공정표.csv")
-is_sample = rows is None
-rows = SAMPLE_TASKS if is_sample else rows
-tasks = [
-    {"phase": r[0].strip() if r[0] else "", "name": r[1].strip(), "start": day(r[2]), "end": day(r[3]),
-     "w": num(r[4]), "actual": num(r[5]), "note": (r[6].strip() if len(r) > 6 and r[6] else "")}
-    for r in rows if len(r) >= 6
-]
-hist_rows = read_csv("구미_공정실적.csv")
-hist_rows = (SAMPLE_HIST if is_sample else []) if hist_rows is None else hist_rows
-hist = [{"date": day(r[0]), "actual": num(r[1])} for r in hist_rows if len(r) >= 2]
-today = (datetime.now(timezone.utc) + timedelta(hours=9)).strftime("%Y-%m-%d")
-PROG = {"tasks": tasks, "hist": hist, "date": REPORT_DATE or today, "sample": is_sample}
+def load_tasks():
+    rows = read_csv(TASK_FILE)
+    if rows is None:
+        return [list(r) for r in DEFAULT_TASKS]
+    out = []
+    for r in rows:
+        r = (r + [""] * 8)[:8]
+        if r[1].strip():
+            out.append([r[0].strip(), r[1].strip(), r[2].strip(), day(r[3]), day(r[4]), num(r[5]) or 1, num(r[6]), r[7].strip()])
+    return out
+
+
+def load_date():
+    rows = read_csv(SET_FILE) or []
+    for r in rows:
+        if len(r) >= 2 and r[0].strip() == "기준일" and r[1].strip():
+            return day(r[1])
+    return DEFAULT_DATE
+
+
+def load_hist():
+    rows = read_csv(HIST_FILE) or []
+    return [[day(r[0]), num(r[1])] for r in rows if len(r) >= 2 and r[0].strip()]
+
+
+def to_csv(header, rows):
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(header)
+    w.writerows(rows)
+    return buf.getvalue().encode("utf-8-sig")
+
+
+def save_file(name, data):
+    """앱 폴더에 저장하고, 깃허브 토큰이 있으면 깃허브 저장소에도 저장(커밋)합니다."""
+    (BASE_DIR / name).write_bytes(data)
+    try:
+        token = st.secrets.get("GITHUB_TOKEN", "")
+    except Exception:
+        token = ""
+    if not token:
+        return "local"
+    import requests
+    from urllib.parse import quote
+    url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{quote(name)}"
+    head = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
+    old = requests.get(url, headers=head, params={"ref": GITHUB_BRANCH}, timeout=15)
+    body = {"message": f"공정표 수정: {name}", "content": base64.b64encode(data).decode(), "branch": GITHUB_BRANCH}
+    if old.status_code == 200:
+        body["sha"] = old.json()["sha"]
+    res = requests.put(url, headers=head, json=body, timeout=15)
+    return "github" if res.status_code in (200, 201) else f"error {res.status_code}: {res.text[:200]}"
+
+
+def edit_page():
+    """공정표 수정 화면 (주소 뒤에 ?mode=edit)"""
+    import pandas as pd
+    from datetime import date
+
+    st.title("구미 선도도시 용역 · 공정표 수정")
+    st.link_button("← 홈페이지로 돌아가기", APP_URL)
+
+    try:
+        pw = st.secrets.get("EDIT_PASSWORD", "")
+    except Exception:
+        pw = ""
+    if pw and st.text_input("수정 비밀번호", type="password") != pw:
+        st.info("비밀번호를 입력하면 수정할 수 있습니다.")
+        st.stop()
+
+    def to_date(x):
+        try:
+            return date.fromisoformat(day(x))
+        except ValueError:
+            return None
+
+    st.subheader("1. 기준일")
+    ref = st.date_input("공정보고 기준일", value=to_date(load_date()) or date.today())
+
+    st.subheader("2. 세부 공정표")
+    st.caption("칸을 눌러 바로 고칠 수 있습니다. 맨 아래 빈 줄에 적으면 공정이 추가되고, 줄 왼쪽을 선택한 뒤 휴지통을 누르면 삭제됩니다.")
+    df = pd.DataFrame(load_tasks(), columns=TASK_COLS)
+    df["시작일"] = df["시작일"].map(to_date)
+    df["종료일"] = df["종료일"].map(to_date)
+    edited = st.data_editor(
+        df, num_rows="dynamic", use_container_width=True, hide_index=True, key="tasks",
+        column_config={
+            "단계": st.column_config.TextColumn("단계", width="small"),
+            "세부공정": st.column_config.TextColumn("세부공정", width="medium", required=True),
+            "내용": st.column_config.TextColumn("내용", width="large"),
+            "시작일": st.column_config.DateColumn("시작일", format="YYYY-MM-DD", required=True),
+            "종료일": st.column_config.DateColumn("종료일", format="YYYY-MM-DD", required=True),
+            "가중치": st.column_config.NumberColumn("가중치", min_value=0, step=1, help="공정의 중요도. 모두 같게 두면 공정별 비중이 같습니다."),
+            "실적공정률": st.column_config.NumberColumn("실적공정률(%)", min_value=0, max_value=100, step=1),
+            "비고": st.column_config.TextColumn("비고", width="medium"),
+        },
+    )
+
+    st.subheader("3. 월별 누적 실적 (선택)")
+    st.caption("S-커브 그래프의 실적선에 쓰입니다. 비워 두어도 됩니다.")
+    hdf = pd.DataFrame(load_hist(), columns=["기준일", "실적공정률"])
+    hdf["기준일"] = hdf["기준일"].map(to_date)
+    hedited = st.data_editor(
+        hdf, num_rows="dynamic", hide_index=True, key="hist",
+        column_config={
+            "기준일": st.column_config.DateColumn("기준일", format="YYYY-MM-DD"),
+            "실적공정률": st.column_config.NumberColumn("누적 실적공정률(%)", min_value=0, max_value=100),
+        },
+    )
+
+    def fmt(d):
+        return d.isoformat()[:10] if pd.notna(d) and hasattr(d, "isoformat") else ""
+
+    def txt(v):
+        return "" if v is None or (not isinstance(v, str) and pd.isna(v)) else str(v).strip()
+
+    def val(v, default):
+        return default if v is None or pd.isna(v) else float(v)
+
+    rows = []
+    for _, r in edited.iterrows():
+        if txt(r["세부공정"]) and fmt(r["시작일"]) and fmt(r["종료일"]):
+            rows.append([txt(r["단계"]), txt(r["세부공정"]), txt(r["내용"]), fmt(r["시작일"]), fmt(r["종료일"]),
+                         val(r["가중치"], 1), val(r["실적공정률"], 0), txt(r["비고"])])
+    hrows = [[fmt(r["기준일"]), val(r["실적공정률"], 0)] for _, r in hedited.iterrows()
+             if fmt(r["기준일"]) and r["실적공정률"] is not None and pd.notna(r["실적공정률"])]
+    files = {
+        TASK_FILE: to_csv(TASK_COLS, rows),
+        SET_FILE: to_csv(["항목", "값"], [["기준일", fmt(ref)]]),
+        HIST_FILE: to_csv(["기준일", "실적공정률"], hrows),
+    }
+
+    st.divider()
+    if st.button("저장하기", type="primary"):
+        results = {name: save_file(name, data) for name, data in files.items()}
+        if all(v == "github" for v in results.values()):
+            st.success("저장했습니다. 깃허브에도 저장되어 앱을 다시 시작해도 유지됩니다. 1~2분 뒤 홈페이지에 반영됩니다.")
+        elif all(v == "local" for v in results.values()):
+            st.warning("지금 실행 중인 앱에만 저장했습니다. 앱이 다시 시작되면 사라질 수 있으니, 아래 파일을 내려받아 깃허브에 올리거나 GITHUB_TOKEN을 설정해 주세요.")
+        else:
+            st.error(f"깃허브 저장 중 문제가 생겼습니다: {results}")
+    st.caption("파일로 내려받기 (깃허브에 직접 올릴 때 사용)")
+    c1, c2, c3 = st.columns(3)
+    c1.download_button("구미_공정표.csv", files[TASK_FILE], file_name=TASK_FILE, mime="text/csv")
+    c2.download_button("구미_공정설정.csv", files[SET_FILE], file_name=SET_FILE, mime="text/csv")
+    c3.download_button("구미_공정실적.csv", files[HIST_FILE], file_name=HIST_FILE, mime="text/csv")
+
+
+# ── 수정 화면이면 여기서 끝 ──
+if st.query_params.get("mode") == "edit":
+    edit_page()
+    st.stop()
+
+tasks = [{"phase": r[0], "name": r[1], "desc": r[2], "start": r[3], "end": r[4], "w": float(r[5]), "actual": float(r[6]), "note": r[7]}
+         for r in load_tasks()]
+hist = [{"date": d, "actual": v} for d, v in load_hist()]
+PROG = {"tasks": tasks, "hist": hist, "date": load_date(), "sample": False, "edit": APP_URL + "/?mode=edit"}
+
+# 스트림릿 기본 여백·메뉴 숨기기 → 화면 꽉 채우기
+st.markdown(
+    """
+    <style>
+    #MainMenu, footer, header, [data-testid="stToolbar"] {display: none !important;}
+    .block-container {padding: 0 !important; max-width: 100% !important;}
+    iframe {border: 0; display: block;}
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 page = (
     PAGE.replace("__GKEY__", GOOGLE_KEY)
